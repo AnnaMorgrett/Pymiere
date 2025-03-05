@@ -3,17 +3,8 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 from core.logger import logger
-from typing import List, Dict, Any, Optional
 
-def create_timeline_xml(
-    video_files: List[str],
-    metadata_list: List[Dict[str, Any]],
-    timeline_name: str,
-    markers: Optional[List[int]] = None
-) -> ET.Element:
-    """
-    Create an xmeml timeline XML using the provided video files and metadata.
-    """
+def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None) -> ET.Element:
     logger.debug(f"Creating timeline XML for {timeline_name}")
     ref_rate = metadata_list[0]["frame_rate"]
     xmeml = ET.Element("xmeml", version="4")
@@ -124,7 +115,6 @@ def create_timeline_xml(
     return xmeml
 
 def prettify(elem: ET.Element) -> str:
-    from xml.dom import minidom
     rough_string = ET.tostring(elem, "utf-8")
     reparsed = minidom.parseString(rough_string)
     return reparsed.toprettyxml(indent="    ", encoding="UTF-8").decode("UTF-8")

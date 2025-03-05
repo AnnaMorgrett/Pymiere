@@ -8,36 +8,11 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import QThreadPool, Signal, Qt
 from PySide6.QtGui import QPixmap, QImage
-from typing import Dict, List, Tuple, Any
-
-from core.video_processing_worker import VideoProcessingWorker
-from core.metadata_extractor import get_video_metadata
+from core.video.processing import VideoProcessingWorker
+from core.video.metadata import get_video_metadata
 from core.logger import logger
-from gui.video_list_item_widget import VideoListItemWidget
-
-def frames_to_hhmmss(frame_count: int, frame_rate: float) -> str:
-    total_seconds = int(frame_count / frame_rate) if frame_rate > 0 else 0
-    hours = total_seconds // 3600
-    mins = (total_seconds % 3600) // 60
-    secs = total_seconds % 60
-    return f"{hours:02}:{mins:02}:{secs:02}"
-
-def generate_thumbnail(filepath: str, thumb_width=120, thumb_height=68, last_frame=False) -> QPixmap:
-    cap = cv2.VideoCapture(filepath)
-    if last_frame:
-        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        if total_frames > 0:
-            cap.set(cv2.CAP_PROP_POS_FRAMES, total_frames - 1)
-    ret, frame = cap.read()
-    cap.release()
-    if ret and frame is not None:
-        frame = cv2.resize(frame, (thumb_width, thumb_height), interpolation=cv2.INTER_AREA)
-        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        h, w, ch = rgb_frame.shape
-        bytes_per_line = ch * w
-        qimage = QImage(rgb_frame.data, w, h, bytes_per_line, QImage.Format_RGB888)
-        return QPixmap.fromImage(qimage)
-    return QPixmap()
+from gui.list_item import VideoListItemWidget
+from utils.file_utils import generate_thumbnail, frames_to_hhmmss
 
 class FolderProcessorWidget(QWidget):
     processingCompleted = Signal(dict, dict)  # (results, video_metadata)
@@ -74,13 +49,13 @@ class FolderProcessorWidget(QWidget):
 
         self.setLayout(mainLayout)
 
-        self.video_files: List[str] = []
-        self.results: Dict[str, Any] = {}
-        self.video_metadata: Dict[str, Any] = {}
+        self.video_files = []
+        self.results = {}
+        self.video_metadata = {}
         self.threadPool = QThreadPool()
-        self.workers: List[VideoProcessingWorker] = []
+        self.workers = []
         self.active_workers = 0
-        self.itemWidgets: List[VideoListItemWidget] = []
+        self.itemWidgets = []
 
     def selectFolder(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Select Video Folder")
@@ -110,7 +85,6 @@ class FolderProcessorWidget(QWidget):
                 meta = self.video_metadata[video]
                 duration_str = frames_to_hhmmss(meta["frame_count"], meta["frame_rate"])
                 display_text = f"{os.path.basename(video)} ({duration_str})"
-                # Generate first-frame thumbnail
                 pixmap = generate_thumbnail(video, 120, 68, last_frame=False)
                 itemWidget = VideoListItemWidget(pixmap, display_text)
                 self.itemWidgets.append(itemWidget)
@@ -137,22 +111,15 @@ class FolderProcessorWidget(QWidget):
             worker = VideoProcessingWorker(video, i, frame_skip=5)
             self.workers.append(worker)
 
-            # Connect signals
             worker.signals.progress.connect(self.create_progress_callback(i))
             worker.signals.finished.connect(self.workerFinished)
-
-            # For live frame updates
             worker.signals.frameReady.connect(lambda img, idx=i: self.onFrameReady(idx, img))
 
             self.threadPool.start(worker)
 
     def onFrameReady(self, index: int, image: QImage):
-        """
-        Update the item at 'index' with a live frame from the worker.
-        """
         if 0 <= index < len(self.itemWidgets):
             pixmap = QPixmap.fromImage(image)
-            # Scale to 120×68 preserving aspect ratio
             scaled = pixmap.scaled(120, 68, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             self.itemWidgets[index].thumbnailLabel.setPixmap(scaled)
 
@@ -160,17 +127,14 @@ class FolderProcessorWidget(QWidget):
         if 0 <= index < len(self.itemWidgets):
             widget = self.itemWidgets[index]
             widget.updateProgress(progress, fps)
-
         total = sum(w.progressBar.value() for w in self.itemWidgets)
         avg = total // len(self.itemWidgets) if self.itemWidgets else 0
         self.overallProgressBar.setValue(avg)
 
-    def workerFinished(self, result: Tuple[str, Any]) -> None:
+    def workerFinished(self, result):
         video_path, raw_data = result
         self.results[video_path] = raw_data
         self.active_workers -= 1
-
-        # Optionally update final thumbnail to last frame
         new_pixmap = generate_thumbnail(video_path, 120, 68, last_frame=True)
         if video_path in self.video_files:
             idx = self.video_files.index(video_path)
@@ -185,9 +149,8 @@ class FolderProcessorWidget(QWidget):
             worker.stop_flag = True
             try:
                 worker.signals.progress.disconnect()
-            except TypeError:
+            except Exception:
                 pass
-
         self.threadPool.clear()
         self.overallProgressBar.setValue(0)
         self.stopButton.setText("Start Processing")

@@ -1,12 +1,10 @@
 import logging
+import os
 
-LOG_FILE = "pymiere_debug.log"
+LOG_FILE = os.path.join(os.path.dirname(__file__), "pymiere_debug.log")
 
 class ThrottleFilter(logging.Filter):
-    """
-    Logging filter to throttle repetitive log messages.
-    """
-    def __init__(self, interval: float = 3.0) -> None:
+    def __init__(self, interval: float = 3.0):
         super().__init__()
         self.interval = interval
         self.last_log = {}

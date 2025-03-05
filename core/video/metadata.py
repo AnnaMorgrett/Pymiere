@@ -1,13 +1,7 @@
-import os
 from pymediainfo import MediaInfo
 from core.logger import logger
-from typing import Dict, Any
 
-def get_video_metadata(filepath: str) -> Dict[str, Any]:
-    """
-    Extract video metadata using pymediainfo.
-    Returns a dictionary containing frame_count, frame_rate, width, height, channels.
-    """
+def get_video_metadata(filepath: str) -> dict:
     logger.debug(f"Extracting metadata for {filepath}")
     media_info = MediaInfo.parse(filepath)
     video_track = None

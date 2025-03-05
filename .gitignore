@@ -1,5 +1,6 @@
-pymiere_debug.log
+__pycache__
 .conda
 .venv
 debug
 media
+pymiere_debug.log

@@ -1,17 +1,13 @@
 import os
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QStackedWidget, QListWidget, QHBoxLayout,
-    QSlider, QLabel, QPushButton, QMessageBox, QMenuBar, QMenu
-)
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QStackedWidget, QListWidget, QHBoxLayout, QSlider, QLabel, QPushButton, QMessageBox, QMenuBar, QMenu
 from PySide6.QtGui import QAction
 from PySide6.QtCore import Qt
-from gui.folder_processor_widget import FolderProcessorWidget
-from gui.video_inspector_widget import VideoInspector
-from gui.system_monitor_widget import SystemMonitorWidget
-from gui.about_dialog import AboutDialog
-from core.xml_generator import create_timeline_xml, prettify
+from gui.folder_processor import FolderProcessorWidget
+from gui.video_inspector import VideoInspector
+from gui.system_monitor import SystemMonitorWidget
+from gui.about_dialog import create_about_dialog
+from core.xml.generator import create_timeline_xml, prettify
 from core.logger import logger
-from typing import Dict, Any
 
 class MainWindow(QWidget):
     def __init__(self) -> None:
@@ -22,7 +18,6 @@ class MainWindow(QWidget):
 
         main_layout = QVBoxLayout()
 
-        # Menu bar
         menu_bar = QMenuBar(self)
         help_menu = QMenu("Help", self)
         about_action = QAction("About", self)
@@ -39,12 +34,10 @@ class MainWindow(QWidget):
 
         self.setLayout(main_layout)
 
-        # Page 1: Folder Processor
         self.folderProcessor = FolderProcessorWidget()
         self.folderProcessor.processingCompleted.connect(self.onProcessingCompleted)
         self.stack.addWidget(self.folderProcessor)
 
-        # Page 2: Video Inspector
         self.inspectorPage = QWidget()
         inspectorLayout = QHBoxLayout()
 
@@ -74,15 +67,15 @@ class MainWindow(QWidget):
         self.inspectorPage.setLayout(inspectorLayout)
         self.stack.addWidget(self.inspectorPage)
 
-        self.processedVideos: Dict[str, Any] = {}
-        self.video_metadata: Dict[str, Any] = {}
+        self.processedVideos = {}
+        self.video_metadata = {}
         self.threshold_value = 10
 
     def showAboutDialog(self) -> None:
-        dialog = AboutDialog(self)
+        dialog = create_about_dialog(self)
         dialog.exec()
 
-    def onProcessingCompleted(self, results: Dict[str, Any], metadata: Dict[str, Any]) -> None:
+    def onProcessingCompleted(self, results: dict, metadata: dict) -> None:
         logger.info("Processing completed for all videos.")
         self.processedVideos = results
         self.video_metadata = metadata
@@ -92,10 +85,8 @@ class MainWindow(QWidget):
         for vp in sorted_videos:
             self.videoListWidget.addItem(os.path.basename(vp))
 
-        # Switch to the inspector page
         self.stack.setCurrentWidget(self.inspectorPage)
 
-        # Automatically load the first video
         if sorted_videos:
             first_video = sorted_videos[0]
             self.videoInspector.loadVideoFile(first_video, self.processedVideos[first_video])

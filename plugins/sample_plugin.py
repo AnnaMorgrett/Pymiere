@@ -3,9 +3,6 @@ from PySide6.QtWidgets import QPushButton, QMessageBox
 from core.logger import logger
 
 class SamplePlugin(IPlugin):
-    """
-    A sample plugin that adds a button to the Inspector page.
-    """
     def register(self, main_window) -> None:
         btn = QPushButton("Hello from Plugin")
         btn.clicked.connect(self.show_message)

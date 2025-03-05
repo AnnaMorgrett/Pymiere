@@ -1,12 +1,8 @@
 import cv2
 import numpy as np
 from core.logger import logger
-from typing import Tuple
 
 class MotionDetector:
-    """
-    Motion detector using ORB + BFMatcher (GPU if available).
-    """
     def __init__(self) -> None:
         self.use_gpu = False
         if cv2.cuda.getCudaEnabledDeviceCount() > 0:
@@ -23,7 +19,7 @@ class MotionDetector:
             self.prev_kp = None
             self.prev_des = None
 
-    def initialize(self, frame: np.ndarray) -> None:
+    def initialize(self, frame):
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         if self.use_gpu:
             gpu_gray = cv2.cuda_GpuMat()
@@ -37,7 +33,7 @@ class MotionDetector:
             self.prev_kp = kp
             self.prev_des = des
 
-    def process_frame(self, frame: np.ndarray) -> Tuple[float, float]:
+    def process_frame(self, frame):
         dx, dy = 0, 0
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         if self.use_gpu:
@@ -59,7 +55,7 @@ class MotionDetector:
             self.prev_des_gpu = des_gpu
         else:
             kp, des = self.orb_cpu.detectAndCompute(gray, None)
-            if self.prev_des is not None and des is not None and len(self.prev_des)>0 and len(des)>0:
+            if self.prev_des is not None and des is not None and len(self.prev_des) > 0 and len(des) > 0:
                 matches = self.bf_cpu.match(self.prev_des, des)
                 matches = sorted(matches, key=lambda m: m.distance)
                 if len(matches) >= 10:

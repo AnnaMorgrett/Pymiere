@@ -3,16 +3,11 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainter, QPen, QColor
 
 class OverlayWidget(QWidget):
-    """
-    A transparent overlay for drawing bounding boxes, arrows, or other inferences
-    on top of a QVideoWidget in the Inspector.
-    """
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.setWindowFlags(Qt.Widget | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
         self.setStyleSheet("background: transparent;")
-
         self.dx = 0.0
         self.dy = 0.0
         self.arrow_visible = False
@@ -42,7 +37,6 @@ class OverlayWidget(QWidget):
         pen = QPen(QColor("green"))
         pen.setWidth(3)
         painter.setPen(pen)
-
         center_x = self.width() // 2
         center_y = self.height() // 2
         scale = 5.0
