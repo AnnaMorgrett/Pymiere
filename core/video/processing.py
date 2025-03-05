@@ -6,6 +6,7 @@ from PySide6.QtGui import QImage
 from core.logger import logger
 from core.video.motion import MotionDetector
 from utils.file_utils import convert_frame_to_qimage
+from utils.motion_file_manager import save_motion_data  # Tambahan: Import untuk menyimpan data
 
 class WorkerSignals(QObject):
     progress = Signal(int, float)
@@ -67,7 +68,13 @@ class VideoProcessingWorker(QRunnable):
 
             cap.release()
             self.signals.progress.emit(100, fps)
+
+            # Simpan data motion yang sudah dikumpulkan ke file .txt
+            save_motion_data(self.video_path, raw_data)
+
+            # Emit hasil untuk sinyal finished (untuk kompatibilitas)
             self.signals.finished.emit((self.video_path, raw_data))
+
         except Exception as e:
             logger.exception(f"Exception in processing video: {self.video_path}")
         finally:

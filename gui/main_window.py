@@ -8,6 +8,7 @@ from gui.system_monitor import SystemMonitorWidget
 from gui.about_dialog import create_about_dialog
 from core.xml.generator import create_timeline_xml, prettify
 from core.logger import logger
+from utils.motion_file_manager import load_motion_data  # Untuk membaca file .txt
 
 class MainWindow(QWidget):
     def __init__(self) -> None:
@@ -77,7 +78,7 @@ class MainWindow(QWidget):
 
     def onProcessingCompleted(self, results: dict, metadata: dict) -> None:
         logger.info("Processing completed for all videos.")
-        self.processedVideos = results
+        self.processedVideos = results  # Simpan hasil pemrosesan
         self.video_metadata = metadata
         self.videoListWidget.clear()
 
@@ -103,6 +104,7 @@ class MainWindow(QWidget):
 
         if video_path:
             logger.debug(f"Loading video in QMediaPlayer: {video_path}")
+            # raw_data_list akan di-override oleh data yang dibaca dari file .txt
             self.videoInspector.loadVideoFile(video_path, self.processedVideos[video_path])
             self.videoInspector.setThreshold(self.threshold_value)
 
@@ -130,8 +132,14 @@ class MainWindow(QWidget):
             video_files.append(abs_video)
             meta = meta_dict[video_path]
 
-            raw_data = self.processedVideos[video_path]
-            markers = [f for (f, dx, dy) in raw_data if abs(dx) > threshold or abs(dy) > threshold]
+            # Baca data motion dari file .txt, fallback jika tidak ada
+            motion_dict = load_motion_data(video_path)
+            if not motion_dict:
+                raw_data = self.processedVideos[video_path]
+                motion_dict = {f: (dx, dy) for (f, dx, dy) in raw_data}
+
+            # Filter frame yang memenuhi threshold
+            markers = [f for (f, (dx, dy)) in motion_dict.items() if abs(dx) > threshold or abs(dy) > threshold]
             markers_offset = [m + timeline_offset for m in markers]
             all_markers.extend(markers_offset)
             timeline_offset += meta["frame_count"]
