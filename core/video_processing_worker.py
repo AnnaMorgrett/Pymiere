@@ -1,26 +1,29 @@
 import cv2
-import os
 import time
+import numpy as np
 from PySide6.QtCore import Signal
+from PySide6.QtGui import QImage
 from .base_worker import BaseWorker, BaseWorkerSignals
 from .motion_detector import MotionDetector
 from core.logger import logger
-from typing import Any, Tuple
+from typing import Tuple, Any
 
 class VideoProcessingSignals(BaseWorkerSignals):
-    # Override progress signal to emit (progress, fps)
-    progress = Signal(int, float)  # int -> progress percentage, float -> fps
+    progress = Signal(int, float)
     finished = Signal(object)
+    frameReady = Signal(QImage)  # For live thumbnail updates
 
 class VideoProcessingWorker(BaseWorker):
     """
-    Worker for processing a single video (detecting camera movement).
-    A stop_flag is provided to halt processing.
+    Worker for processing a single video with OpenCV (motion detection).
+    Emits progress, finished, and optional frames for live preview.
     """
-    def __init__(self, video_path: str) -> None:
+    def __init__(self, video_path: str, worker_index: int, frame_skip: int = 5) -> None:
         super().__init__()
         self.signals = VideoProcessingSignals()
         self.video_path = video_path
+        self.worker_index = worker_index
+        self.frame_skip = frame_skip
         self.stop_flag = False
 
     def run(self) -> None:
@@ -50,22 +53,25 @@ class VideoProcessingWorker(BaseWorker):
                     logger.warning(f"Stop flag received for {self.video_path}.")
                     break
 
-                ret, frame = cap.read()
-                if not ret:
-                    break
-                frame_idx += 1
-                processed_frames += 1
-
+                # Perform motion detection
                 dx, dy = detector.process_frame(frame)
                 raw_data.append((frame_idx, dx, dy))
 
+                # Emit progress
                 progress = int((frame_idx / total_frames) * 100)
                 progress = min(progress, 100)
-
                 elapsed = time.time() - start_time
                 fps = processed_frames / elapsed if elapsed > 0 else 0.0
-
                 self.signals.progress.emit(progress, fps)
+
+                # Optionally emit a frame for live preview
+                if frame_idx % self.frame_skip == 0:
+                    qimg = self.convertFrameToQImage(frame)
+                    self.signals.frameReady.emit(qimg)
+
+                processed_frames += 1
+                frame_idx += 1
+                ret, frame = cap.read()
 
             cap.release()
             self.signals.progress.emit(100, fps)
@@ -74,3 +80,9 @@ class VideoProcessingWorker(BaseWorker):
             logger.exception(f"Exception in processing video: {self.video_path}")
         finally:
             logger.info(f"Finished processing for video: {self.video_path}")
+
+    def convertFrameToQImage(self, frame: np.ndarray) -> QImage:
+        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        h, w, ch = rgb_frame.shape
+        bytes_per_line = ch * w
+        return QImage(rgb_frame.data, w, h, bytes_per_line, QImage.Format_RGB888)

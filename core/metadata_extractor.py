@@ -24,25 +24,24 @@ def get_video_metadata(filepath: str) -> Dict[str, Any]:
 
     try:
         frame_count = int(video_track.frame_count)
-    except Exception:
+    except:
         frame_count = 0
     try:
         frame_rate = float(video_track.frame_rate)
-    except Exception:
+    except:
         frame_rate = 25.0
     try:
         width = int(video_track.width)
         height = int(video_track.height)
-    except Exception:
+    except:
         width, height = 1920, 1080
 
+    channels = 2
     if audio_track:
         try:
             channels = int(audio_track.channels)
-        except Exception:
-            channels = 2
-    else:
-        channels = 2
+        except:
+            pass
 
     data = {
         "frame_count": frame_count,

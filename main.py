@@ -13,9 +13,11 @@ def load_plugins(main_window: MainWindow) -> None:
     Each plugin is expected to have a class that inherits from IPlugin.
     """
     plugins_dir = os.path.join(os.path.dirname(__file__), "plugins")
+    if not os.path.isdir(plugins_dir):
+        return  # No plugins folder
     for filename in os.listdir(plugins_dir):
         if filename.endswith(".py") and not filename.startswith("__"):
-            module_name = filename[:-3]  # Remove ".py"
+            module_name = filename[:-3]
             module_path = f"plugins.{module_name}"
             try:
                 module = importlib.import_module(module_path)
@@ -36,17 +38,17 @@ def main() -> None:
     try:
         app = QApplication(sys.argv)
 
-        # Load stylesheet if available
+        # Optional: load stylesheet
         style_path = os.path.join(os.path.dirname(__file__), "styles.css")
         if os.path.exists(style_path):
             with open(style_path, "r", encoding="utf-8") as f:
                 app.setStyleSheet(f.read())
 
-        mainWin = MainWindow()
-        mainWin.show()
+        main_win = MainWindow()
+        main_win.show()
 
         # Load plugins
-        load_plugins(mainWin)
+        load_plugins(main_win)
 
         logger.info("Application started.")
         exit_code = app.exec()

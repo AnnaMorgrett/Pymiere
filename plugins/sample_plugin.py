@@ -4,7 +4,7 @@ from core.logger import logger
 
 class SamplePlugin(IPlugin):
     """
-    A simple sample plugin: it adds a button to MainWindow that displays a message.
+    A sample plugin that adds a button to the Inspector page.
     """
     def register(self, main_window) -> None:
         btn = QPushButton("Hello from Plugin")

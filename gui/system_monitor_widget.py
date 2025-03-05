@@ -18,17 +18,13 @@ class SystemMonitorWidget(QWidget):
         layout.addStretch()
         self.setLayout(layout)
 
-        # Update stats immediately at initialization
         self.update_stats()
-
-        # Update CPU, RAM, and GPU every 3 seconds
         self.timer = QTimer(self)
         self.timer.setInterval(3000)
         self.timer.timeout.connect(self.update_stats)
         self.timer.start()
 
     def update_stats(self) -> None:
-        # CPU & RAM
         try:
             cpu_percent = psutil.cpu_percent(interval=0.1)
             mem = psutil.virtual_memory()
@@ -41,7 +37,6 @@ class SystemMonitorWidget(QWidget):
             self.cpu_label.setText("CPU: Error")
             self.ram_label.setText("RAM: Error")
 
-        # GPU
         try:
             gpus = GPUtil.getGPUs()
             if gpus:

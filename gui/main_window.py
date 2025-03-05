@@ -1,16 +1,7 @@
 import os
 from PySide6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
-    QStackedWidget,
-    QListWidget,
-    QHBoxLayout,
-    QSlider,
-    QLabel,
-    QPushButton,
-    QMessageBox,
-    QMenuBar,
-    QMenu
+    QWidget, QVBoxLayout, QStackedWidget, QListWidget, QHBoxLayout,
+    QSlider, QLabel, QPushButton, QMessageBox, QMenuBar, QMenu
 )
 from PySide6.QtGui import QAction
 from PySide6.QtCore import Qt
@@ -31,7 +22,7 @@ class MainWindow(QWidget):
 
         main_layout = QVBoxLayout()
 
-        # Add a menu bar with a Help menu
+        # Menu bar
         menu_bar = QMenuBar(self)
         help_menu = QMenu("Help", self)
         about_action = QAction("About", self)
@@ -53,7 +44,7 @@ class MainWindow(QWidget):
         self.folderProcessor.processingCompleted.connect(self.onProcessingCompleted)
         self.stack.addWidget(self.folderProcessor)
 
-        # Page 2: Inspector
+        # Page 2: Video Inspector
         self.inspectorPage = QWidget()
         inspectorLayout = QHBoxLayout()
 
@@ -88,7 +79,6 @@ class MainWindow(QWidget):
         self.threshold_value = 10
 
     def showAboutDialog(self) -> None:
-        """Show the About dialog containing LGPL license and component info."""
         dialog = AboutDialog(self)
         dialog.exec()
 
@@ -102,8 +92,10 @@ class MainWindow(QWidget):
         for vp in sorted_videos:
             self.videoListWidget.addItem(os.path.basename(vp))
 
+        # Switch to the inspector page
         self.stack.setCurrentWidget(self.inspectorPage)
 
+        # Automatically load the first video
         if sorted_videos:
             first_video = sorted_videos[0]
             self.videoInspector.loadVideoFile(first_video, self.processedVideos[first_video])
@@ -111,9 +103,6 @@ class MainWindow(QWidget):
             self.videoListWidget.setCurrentRow(0)
 
     def loadVideoInInspector(self, item) -> None:
-        if self.videoInspector.isPlaying:
-            self.videoInspector.pauseVideo()
-
         video_name = item.text()
         video_path = None
         for vp in self.processedVideos:
@@ -122,7 +111,7 @@ class MainWindow(QWidget):
                 break
 
         if video_path:
-            logger.debug(f"Loading video in inspector: {video_path}")
+            logger.debug(f"Loading video in QMediaPlayer: {video_path}")
             self.videoInspector.loadVideoFile(video_path, self.processedVideos[video_path])
             self.videoInspector.setThreshold(self.threshold_value)
 
@@ -155,7 +144,6 @@ class MainWindow(QWidget):
             markers_offset = [m + timeline_offset for m in markers]
             all_markers.extend(markers_offset)
             timeline_offset += meta["frame_count"]
-
             metadata_list.append(meta)
 
         sample_video = sorted_paths[0]

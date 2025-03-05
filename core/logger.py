@@ -1,6 +1,4 @@
 import logging
-import os
-import time
 
 LOG_FILE = "pymiere_debug.log"
 
@@ -11,7 +9,7 @@ class ThrottleFilter(logging.Filter):
     def __init__(self, interval: float = 3.0) -> None:
         super().__init__()
         self.interval = interval
-        self.last_log: dict = {}
+        self.last_log = {}
 
     def filter(self, record: logging.LogRecord) -> bool:
         key = (record.name, record.levelname)
@@ -32,7 +30,5 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger("Pymiere")
-
-# Add the throttle filter to each logger handler
 for handler in logger.handlers:
     handler.addFilter(ThrottleFilter(3.0))

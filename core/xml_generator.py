@@ -13,7 +13,6 @@ def create_timeline_xml(
 ) -> ET.Element:
     """
     Create an xmeml timeline XML using the provided video files and metadata.
-    The markers (if any) are placed in the global timeline.
     """
     logger.debug(f"Creating timeline XML for {timeline_name}")
     ref_rate = metadata_list[0]["frame_rate"]
@@ -49,7 +48,6 @@ def create_timeline_xml(
     ET.SubElement(sample_char, "fielddominance").text = "none"
     ET.SubElement(sample_char, "colordepth").text = "24"
 
-    # One track with clip items
     track_elem = ET.SubElement(video_elem, "track")
     clip_index = 1
     timeline_offset = 0
@@ -126,9 +124,7 @@ def create_timeline_xml(
     return xmeml
 
 def prettify(elem: ET.Element) -> str:
-    """
-    Return a pretty-printed XML string for the Element.
-    """
+    from xml.dom import minidom
     rough_string = ET.tostring(elem, "utf-8")
     reparsed = minidom.parseString(rough_string)
     return reparsed.toprettyxml(indent="    ", encoding="UTF-8").decode("UTF-8")

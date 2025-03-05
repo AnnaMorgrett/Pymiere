@@ -2,7 +2,7 @@ from PySide6.QtCore import QObject, QRunnable, Signal
 
 class BaseWorkerSignals(QObject):
     progress = Signal(int)
-    finished = Signal(object)  # Emits any data
+    finished = Signal(object)
 
 class BaseWorker(QRunnable):
     """
