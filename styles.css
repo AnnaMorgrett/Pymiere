@@ -1,0 +1,82 @@
+/* Global Dark Theme */
+QWidget {
+  background-color: #2b2b2b;
+  color: #e0e0e0;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 10pt;
+}
+
+/* Specific styling for MainWindow */
+QWidget#mainWindow {
+  background-color: #1e1e1e;
+}
+
+/* QPushButton styling */
+QPushButton {
+  background-color: #3c3f41;
+  border: 1px solid #555555;
+  border-radius: 4px;
+  padding: 8px 16px;
+  min-width: 80px;
+}
+
+QPushButton:hover {
+  background-color: #4c4f51;
+}
+
+QPushButton:pressed {
+  background-color: #2c2f31;
+}
+
+/* QSlider styling */
+QSlider::groove:horizontal {
+  border: 1px solid #3c3f41;
+  height: 8px;
+  background: #3c3f41;
+  border-radius: 4px;
+}
+
+QSlider::handle:horizontal {
+  background: #60afff;
+  border: 1px solid #4c4f51;
+  width: 18px;
+  margin: -5px 0;
+  border-radius: 9px;
+}
+
+/* QLabel common styling */
+QLabel {
+  background-color: transparent;
+  color: #e0e0e0;
+  font-size: 11pt;
+}
+
+/* QLabel styling for video area */
+QLabel#videoLabel {
+  background-color: #000000;
+}
+
+/* QFileDialog styling */
+QFileDialog {
+  background-color: #2b2b2b;
+  color: #e0e0e0;
+}
+
+/* QListWidget styling */
+QListWidget {
+  background-color: #2b2b2b;
+  border: 1px solid #3c3f41;
+}
+
+/* QProgressBar styling */
+QProgressBar {
+  border: 1px solid #3c3f41;
+  border-radius: 4px;
+  text-align: center;
+  background-color: #1e1e1e;
+}
+
+QProgressBar::chunk {
+  background-color: #0a8;
+  border-radius: 4px;
+}

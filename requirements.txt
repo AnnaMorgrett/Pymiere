@@ -1,0 +1,7 @@
+opencv-python
+pymediainfo
+GPUtil
+psutil
+numpy
+PySide6
+pathspec
