@@ -1,8 +1,7 @@
+pyside6
 opencv-python
 pymediainfo
-gputil
 psutil
+gputil
 numpy
-pyside6
-pathspec
 setuptools
