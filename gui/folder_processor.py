@@ -108,7 +108,7 @@ class FolderProcessorWidget(QWidget):
         logger.info(f"Starting processing of {self.active_workers} videos with up to {max_threads} threads.")
 
         for i, video in enumerate(self.video_files):
-            worker = VideoProcessingWorker(video, i, frame_skip=5)
+            worker = VideoProcessingWorker(video, i)
             self.workers.append(worker)
 
             worker.signals.progress.connect(self.create_progress_callback(i))
