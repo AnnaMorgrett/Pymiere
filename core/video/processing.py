@@ -6,19 +6,18 @@ from PySide6.QtGui import QImage
 from core.logger import logger
 from core.video.motion import MotionDetector
 from utils.file_utils import convert_frame_to_qimage
-from utils.motion_file_manager import save_motion_data  # Tambahan: Import untuk menyimpan data
+from utils.motion_file_manager import append_motion_data
 
 class WorkerSignals(QObject):
-    progress = Signal(int, float)
-    finished = Signal(object)
-    frameReady = Signal(QImage)
+    progress = Signal(int, float)      # Emit progress (0-100) dan FPS
+    finished = Signal(object)          # Emit hasil akhir
+    frameReady = Signal(QImage)        # Emit QImage untuk preview video
 
 class VideoProcessingWorker(QRunnable):
-    def __init__(self, video_path: str, worker_index: int, frame_skip: int = 5) -> None:
+    def __init__(self, video_path: str, worker_index: int) -> None:
         super().__init__()
         self.video_path = video_path
         self.worker_index = worker_index
-        self.frame_skip = frame_skip
         self.stop_flag = False
         self.signals = WorkerSignals()
 
@@ -31,7 +30,7 @@ class VideoProcessingWorker(QRunnable):
                 raise Exception(f"Failed to open video: {self.video_path}")
 
             detector = MotionDetector()
-            raw_data = []
+            buffer_data = []  # Buffer untuk menyimpan data motion sementara
             total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
             if total_frames <= 0:
                 total_frames = 1
@@ -49,32 +48,38 @@ class VideoProcessingWorker(QRunnable):
                     logger.warning(f"Stop flag received for {self.video_path}.")
                     break
 
+                # Proses setiap frame tanpa ada frame skipping
                 dx, dy = detector.process_frame(frame)
-                raw_data.append((frame_idx, dx, dy))
+                buffer_data.append((frame_idx, dx, dy))
 
+                # Setiap 100 entri, simpan data ke file dan kosongkan buffer
+                if len(buffer_data) >= 100:
+                    append_motion_data(self.video_path, buffer_data)
+                    buffer_data = []
+
+                # Emit preview untuk setiap frame
+                qimg = convert_frame_to_qimage(frame)
+                self.signals.frameReady.emit(qimg)
+
+                processed_frames += 1
                 progress = int((frame_idx / total_frames) * 100)
                 progress = min(progress, 100)
                 elapsed = time.time() - start_time
                 fps = processed_frames / elapsed if elapsed > 0 else 0.0
                 self.signals.progress.emit(progress, fps)
 
-                if frame_idx % self.frame_skip == 0:
-                    qimg = convert_frame_to_qimage(frame)
-                    self.signals.frameReady.emit(qimg)
-
-                processed_frames += 1
                 frame_idx += 1
                 ret, frame = cap.read()
 
             cap.release()
             self.signals.progress.emit(100, fps)
 
-            # Simpan data motion yang sudah dikumpulkan ke file .txt
-            save_motion_data(self.video_path, raw_data)
+            # Simpan sisa data jika buffer tidak kosong
+            if buffer_data:
+                append_motion_data(self.video_path, buffer_data)
 
-            # Emit hasil untuk sinyal finished (untuk kompatibilitas)
-            self.signals.finished.emit((self.video_path, raw_data))
-
+            # Emit sinyal finished; data lengkap tidak diakumulasi di memori karena disimpan bertahap
+            self.signals.finished.emit((self.video_path, None))
         except Exception as e:
             logger.exception(f"Exception in processing video: {self.video_path}")
         finally:
