@@ -30,7 +30,7 @@ class VideoProcessingWorker(QRunnable):
                 raise Exception(f"Failed to open video: {self.video_path}")
 
             detector = MotionDetector()
-            buffer_data = []  # Buffer untuk menyimpan data motion sementara
+            buffer_data = []  # Buffer untuk menyimpan data motion
             total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
             if total_frames <= 0:
                 total_frames = 1
@@ -48,11 +48,11 @@ class VideoProcessingWorker(QRunnable):
                     logger.warning(f"Stop flag received for {self.video_path}.")
                     break
 
-                # Proses setiap frame tanpa ada frame skipping
+                # Proses setiap frame tanpa frame skipping
                 dx, dy = detector.process_frame(frame)
                 buffer_data.append((frame_idx, dx, dy))
 
-                # Setiap 100 entri, simpan data ke file dan kosongkan buffer
+                # Setiap 100 entri, simpan ke file dan kosongkan buffer
                 if len(buffer_data) >= 100:
                     append_motion_data(self.video_path, buffer_data)
                     buffer_data = []
@@ -78,7 +78,6 @@ class VideoProcessingWorker(QRunnable):
             if buffer_data:
                 append_motion_data(self.video_path, buffer_data)
 
-            # Emit sinyal finished; data lengkap tidak diakumulasi di memori karena disimpan bertahap
             self.signals.finished.emit((self.video_path, None))
         except Exception as e:
             logger.exception(f"Exception in processing video: {self.video_path}")

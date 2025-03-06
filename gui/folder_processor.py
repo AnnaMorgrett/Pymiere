@@ -11,7 +11,7 @@ from PySide6.QtGui import QPixmap, QImage
 from core.video.processing import VideoProcessingWorker
 from core.video.metadata import get_video_metadata
 from core.logger import logger
-from gui.list_item import VideoListItemWidget
+from .video_list_item_widget import VideoListItemWidget
 from utils.file_utils import generate_thumbnail, frames_to_hhmmss
 
 class FolderProcessorWidget(QWidget):
@@ -76,15 +76,18 @@ class FolderProcessorWidget(QWidget):
             self.video_metadata = {}
             self.itemWidgets = []
 
+            # Ekstrak metadata untuk setiap file
             for f in files:
                 meta = get_video_metadata(f)
                 self.video_metadata[f] = meta
+                self.video_files.append(f)
 
-            self.video_files = files
+            # Generate thumbnail untuk playlist
             for video in self.video_files:
                 meta = self.video_metadata[video]
                 duration_str = frames_to_hhmmss(meta["frame_count"], meta["frame_rate"])
                 display_text = f"{os.path.basename(video)} ({duration_str})"
+
                 pixmap = generate_thumbnail(video, 120, 68, last_frame=False)
                 itemWidget = VideoListItemWidget(pixmap, display_text)
                 self.itemWidgets.append(itemWidget)
@@ -133,8 +136,11 @@ class FolderProcessorWidget(QWidget):
 
     def workerFinished(self, result):
         video_path, raw_data = result
+        if raw_data is None:
+            raw_data = []
         self.results[video_path] = raw_data
         self.active_workers -= 1
+
         new_pixmap = generate_thumbnail(video_path, 120, 68, last_frame=True)
         if video_path in self.video_files:
             idx = self.video_files.index(video_path)

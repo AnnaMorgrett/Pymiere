@@ -1,7 +1,6 @@
 import psutil
 from PySide6.QtWidgets import QWidget, QLabel, QHBoxLayout
 from PySide6.QtCore import QTimer
-import GPUtil
 from core.logger import logger
 
 class SystemMonitorWidget(QWidget):
@@ -36,14 +35,3 @@ class SystemMonitorWidget(QWidget):
             logger.exception("Error updating CPU/RAM stats:")
             self.cpu_label.setText("CPU: Error")
             self.ram_label.setText("RAM: Error")
-
-        try:
-            gpus = GPUtil.getGPUs()
-            if gpus:
-                gpu = gpus[0]
-                self.gpu_label.setText(f"GPU: {gpu.load * 100:.0f}%")
-            else:
-                self.gpu_label.setText("GPU: No GPUs found")
-        except Exception as e:
-            logger.exception("Error updating GPU stats:")
-            self.gpu_label.setText("GPU: Error")

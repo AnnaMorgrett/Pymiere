@@ -2,19 +2,20 @@ import os
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QStackedWidget, QListWidget, QHBoxLayout, QSlider, QLabel, QPushButton, QMessageBox, QMenuBar, QMenu
 from PySide6.QtGui import QAction
 from PySide6.QtCore import Qt
+from core.logger import logger
 from gui.folder_processor import FolderProcessorWidget
 from gui.video_inspector import VideoInspector
-from gui.system_monitor import SystemMonitorWidget
+from gui.system_monitor_widget import SystemMonitorWidget
 from gui.about_dialog import create_about_dialog
 from core.xml.generator import create_timeline_xml, prettify
-from core.logger import logger
-from utils.motion_file_manager import load_motion_data  # Untuk membaca file .txt
+from utils.motion_file_manager import load_motion_data
 
 class MainWindow(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("mainWindow")
         self.setWindowTitle("Premiere Marker Generator")
+        self.setMinimumSize(800, 600)
         self.resize(1000, 700)
 
         main_layout = QVBoxLayout()
@@ -78,7 +79,7 @@ class MainWindow(QWidget):
 
     def onProcessingCompleted(self, results: dict, metadata: dict) -> None:
         logger.info("Processing completed for all videos.")
-        self.processedVideos = results  # Simpan hasil pemrosesan
+        self.processedVideos = results
         self.video_metadata = metadata
         self.videoListWidget.clear()
 
@@ -90,7 +91,8 @@ class MainWindow(QWidget):
 
         if sorted_videos:
             first_video = sorted_videos[0]
-            self.videoInspector.loadVideoFile(first_video, self.processedVideos[first_video])
+            meta = self.video_metadata.get(first_video, {})
+            self.videoInspector.loadVideoFile(first_video, self.processedVideos[first_video], metadata=meta)
             self.videoInspector.setThreshold(self.threshold_value)
             self.videoListWidget.setCurrentRow(0)
 
@@ -104,8 +106,8 @@ class MainWindow(QWidget):
 
         if video_path:
             logger.debug(f"Loading video in QMediaPlayer: {video_path}")
-            # raw_data_list akan di-override oleh data yang dibaca dari file .txt
-            self.videoInspector.loadVideoFile(video_path, self.processedVideos[video_path])
+            meta = self.video_metadata.get(video_path, {})
+            self.videoInspector.loadVideoFile(video_path, self.processedVideos[video_path], metadata=meta)
             self.videoInspector.setThreshold(self.threshold_value)
 
     def onThresholdChanged(self, val: int) -> None:
@@ -132,13 +134,13 @@ class MainWindow(QWidget):
             video_files.append(abs_video)
             meta = meta_dict[video_path]
 
-            # Baca data motion dari file .txt, fallback jika tidak ada
             motion_dict = load_motion_data(video_path)
             if not motion_dict:
                 raw_data = self.processedVideos[video_path]
+                if raw_data is None:
+                    raw_data = []
                 motion_dict = {f: (dx, dy) for (f, dx, dy) in raw_data}
 
-            # Filter frame yang memenuhi threshold
             markers = [f for (f, (dx, dy)) in motion_dict.items() if abs(dx) > threshold or abs(dy) > threshold]
             markers_offset = [m + timeline_offset for m in markers]
             all_markers.extend(markers_offset)

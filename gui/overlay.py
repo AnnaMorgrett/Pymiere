@@ -3,6 +3,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainter, QPen, QColor
 
 class OverlayWidget(QWidget):
+    """
+    Widget transparan untuk menggambar overlay (misalnya, panah motion) di atas video.
+    """
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)

@@ -17,7 +17,7 @@ def install_missing_packages():
     installed = {pkg.key for pkg in pkg_resources.working_set}
     
     for package in required:
-        # Jika paket ditulis dengan versi (misalnya, "PySide6==6.5.0"), ambil nama paketnya
+        # Jika paket ditulis dengan versi (misalnya "PySide6==6.5.0"), ambil nama paketnya
         package_name = package.split("==")[0].strip()
         if package_name.lower() not in installed:
             print(f"Instalasi paket yang hilang: {package}")

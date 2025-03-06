@@ -23,7 +23,6 @@ def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None)
     media_elem = ET.SubElement(sequence, "media")
     video_elem = ET.SubElement(media_elem, "video")
 
-    # Format block
     format_elem = ET.SubElement(video_elem, "format")
     sample_char = ET.SubElement(format_elem, "samplecharacteristics")
     first_meta = metadata_list[0]
@@ -72,7 +71,6 @@ def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None)
         pathurl = "file://localhost/" + urllib.parse.quote(abs_path, safe="/:")
         ET.SubElement(file_elem, "pathurl").text = pathurl
 
-        # Timecode block
         timecode_elem = ET.SubElement(file_elem, "timecode")
         ET.SubElement(timecode_elem, "string").text = "00:00:00:00"
         ET.SubElement(timecode_elem, "displayformat").text = "NDF"
@@ -80,7 +78,6 @@ def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None)
         ET.SubElement(tc_rate, "timebase").text = str(ref_rate)
         ET.SubElement(tc_rate, "ntsc").text = "FALSE"
 
-        # Media block
         media_file = ET.SubElement(file_elem, "media")
         video_media = ET.SubElement(media_file, "video")
         ET.SubElement(video_media, "duration").text = str(duration)
@@ -103,7 +100,6 @@ def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None)
         timeline_offset += duration
         clip_index += 1
 
-    # Add global markers if any
     if markers:
         for m in markers:
             marker_elem = ET.SubElement(sequence, "marker")

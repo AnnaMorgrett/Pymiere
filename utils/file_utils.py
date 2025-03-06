@@ -3,6 +3,8 @@ from PySide6.QtGui import QImage, QPixmap
 
 def generate_thumbnail(filepath: str, thumb_width=120, thumb_height=68, last_frame=False) -> QPixmap:
     cap = cv2.VideoCapture(filepath)
+    if not cap.isOpened():
+        return QPixmap()
     if last_frame:
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         if total_frames > 0:
