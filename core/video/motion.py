@@ -32,7 +32,7 @@ class MotionDetector:
         curr_tensor = to_grayscale(frame_pinned, self.device)
 
         # Gunakan mixed precision untuk optimasi kecepatan
-        with torch.cuda.amp.autocast():
+        with torch.amp.autocast('cuda'):
             fft_prev = torch.fft.fft2(self.prev_frame_tensor)
             fft_curr = torch.fft.fft2(curr_tensor)
             R = fft_prev * torch.conj(fft_curr)
