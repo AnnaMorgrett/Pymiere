@@ -4,7 +4,7 @@ import numpy as np
 from PySide6.QtCore import QRunnable, QObject, Signal
 from PySide6.QtGui import QImage
 from core.logger import logger
-from core.video.motion import MotionDetector
+from core.video.motion import MotionDetector  # Sekarang menggunakan MotionDetector berbasis PyTorch
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
 
@@ -29,7 +29,7 @@ class VideoProcessingWorker(QRunnable):
                 logger.error(f"Failed to open video: {self.video_path}")
                 raise Exception(f"Failed to open video: {self.video_path}")
 
-            detector = MotionDetector()
+            detector = MotionDetector()  # Menggunakan MotionDetector berbasis PyTorch
             buffer_data = []  # Buffer untuk menyimpan data motion
             total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
             if total_frames <= 0:
