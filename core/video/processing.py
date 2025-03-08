@@ -8,19 +8,21 @@ from core.logger import logger
 from core.video.motion import MotionDetector
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
+from utils.gpu_utils import gpu_mat_to_tensor
 
 class WorkerSignals(QObject):
-    progress = Signal(int, float)      # Progress (persentase, FPS)
-    finished = Signal(object)          # Hasil akhir
-    frameReady = Signal(QImage)        # Frame preview untuk GUI
+    progress = Signal(int, float)      # Emit progress (persentase, FPS)
+    finished = Signal(object)          # Emit hasil akhir
+    frameReady = Signal(QImage)        # Emit QImage untuk preview video
 
 class VideoProcessingWorker(QRunnable):
     """
-    Worker untuk memproses video dengan menggunakan MotionDetector berbasis PyTorch.
-    Optimasi:
-      - Menggunakan pinned memory dan mixed precision di MotionDetector.
-      - Jika GPU tersedia, memanfaatkan CUDA stream untuk eksekusi asinkron.
-      - Proses setiap frame (tanpa frame skipping).
+    Worker untuk memproses video menggunakan MotionDetector berbasis PyTorch.
+    Fitur:
+      - GPU decoding: jika tersedia, menggunakan cv2.cudacodec.createVideoReader().
+      - Mengonversi output GPU decoding langsung ke torch.Tensor menggunakan gpu_mat_to_tensor().
+      - Pinned memory, mixed precision, dan CUDA stream digunakan untuk memaksimalkan performa.
+      - Fallback ke CPU decoding jika GPU decoding tidak tersedia.
     """
     def __init__(self, video_path: str, worker_index: int) -> None:
         super().__init__()
@@ -34,25 +36,44 @@ class VideoProcessingWorker(QRunnable):
     def run(self) -> None:
         logger.info(f"Starting processing for video: {self.video_path}")
         try:
-            cap = cv2.VideoCapture(self.video_path)
-            if not cap.isOpened():
-                logger.error(f"Failed to open video: {self.video_path}")
-                raise Exception(f"Failed to open video: {self.video_path}")
+            use_gpu_decode = False
+            try:
+                gpu_reader = cv2.cudacodec.createVideoReader(self.video_path)
+                use_gpu_decode = True
+                logger.info("Using GPU decoding.")
+            except Exception as e:
+                logger.warning("GPU decoding not available, falling back to CPU decoding.")
+                cap = cv2.VideoCapture(self.video_path)
 
-            buffer_data = []
-            total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+            # Dapatkan total frame menggunakan metadata
+            cap_meta = cv2.VideoCapture(self.video_path)
+            total_frames = int(cap_meta.get(cv2.CAP_PROP_FRAME_COUNT))
+            cap_meta.release()
             if total_frames <= 0:
                 total_frames = 1
 
             frame_idx = 0
-            ret, frame = cap.read()
-            if ret:
-                self.detector.initialize(frame)
+            if use_gpu_decode:
+                ret, gpu_frame = gpu_reader.nextFrame()
+                if ret:
+                    # Konversi GpuMat langsung ke tensor di GPU
+                    frame_tensor = gpu_mat_to_tensor(gpu_frame)
+                    self.detector.initialize(frame_tensor)
+                    # Untuk preview, kita bisa mengonversi tensor ke numpy (jika diperlukan)
+                    frame = frame_tensor.cpu().numpy().astype(np.uint8)
+                else:
+                    logger.error("Failed to read first frame using GPU decoding.")
+                    return
+            else:
+                ret, frame = cap.read()
+                if ret:
+                    self.detector.initialize(frame)
+                else:
+                    logger.error("Failed to read first frame using CPU decoding.")
+                    return
 
             start_time = time.time()
             processed_frames = 0
-
-            # Buat CUDA stream jika menggunakan GPU
             cuda_stream = torch.cuda.Stream() if self.device.type == 'cuda' else None
 
             while ret:
@@ -60,16 +81,35 @@ class VideoProcessingWorker(QRunnable):
                     logger.warning(f"Stop flag received for {self.video_path}.")
                     break
 
-                # Proses setiap frame; gunakan CUDA stream jika tersedia
+                if use_gpu_decode:
+                    ret, gpu_frame = gpu_reader.nextFrame()
+                    if ret:
+                        # Konversi langsung ke tensor di GPU
+                        frame_tensor = gpu_mat_to_tensor(gpu_frame)
+                        # Untuk preview, kita konversi ke numpy
+                        frame = frame_tensor.cpu().numpy().astype(np.uint8)
+                    else:
+                        break
+                else:
+                    ret, frame = cap.read()
+                    if not ret:
+                        break
+
                 if cuda_stream:
                     with torch.cuda.stream(cuda_stream):
-                        dx, dy = self.detector.process_frame(frame)
+                        if use_gpu_decode:
+                            dx, dy = self.detector.process_frame(frame_tensor)
+                        else:
+                            dx, dy = self.detector.process_frame(frame)
                 else:
-                    dx, dy = self.detector.process_frame(frame)
+                    if use_gpu_decode:
+                        dx, dy = self.detector.process_frame(frame_tensor)
+                    else:
+                        dx, dy = self.detector.process_frame(frame)
+
+                # Simpan data motion; di sini buffer_data diset per frame
+                buffer_data = [(frame_idx, dx, dy)]
                 
-                buffer_data.append((frame_idx, dx, dy))
-                
-                # Emit preview frame untuk GUI
                 qimg = convert_frame_to_qimage(frame)
                 self.signals.frameReady.emit(qimg)
 
@@ -77,11 +117,10 @@ class VideoProcessingWorker(QRunnable):
                 progress = int((frame_idx / total_frames) * 100)
                 fps = processed_frames / (time.time() - start_time + 1e-5)
                 self.signals.progress.emit(progress, fps)
-
                 frame_idx += 1
-                ret, frame = cap.read()
 
-            cap.release()
+            if not use_gpu_decode:
+                cap.release()
             if buffer_data:
                 append_motion_data(self.video_path, buffer_data)
             self.signals.progress.emit(100, fps)
