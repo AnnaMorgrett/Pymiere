@@ -9,8 +9,8 @@ from core.video.metadata import get_video_metadata
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
 
-# Batas buffer live thumbnail di VRAM (misalnya, 500 MB)
-LIVE_BUFFER_THRESHOLD = 500 * 1024 * 1024
+# Batas buffer live thumbnail di VRAM (misalnya, 256 MB)
+LIVE_BUFFER_THRESHOLD = 256 * 1024 * 1024
 
 class WorkerSignals(QObject):
     progress = Signal(int, float)      # Emit progress (persentase, FPS)

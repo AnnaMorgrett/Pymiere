@@ -3,7 +3,7 @@ import cupy as cp
 from core.logger import logger
 from utils.gpu_frame_cache import GPUFrameCache
 
-frame_cache = GPUFrameCache(max_bytes=500 * 1024 * 1024)
+frame_cache = GPUFrameCache(max_bytes=256 * 1024 * 1024)
 
 GPU_USED_ONCE = False
 CPU_USED_ONCE = False

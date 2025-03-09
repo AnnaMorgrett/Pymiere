@@ -16,7 +16,7 @@ from multiprocessing import Queue
 _local_decode_queue = queue.Queue(maxsize=10)
 _local_process_queue = queue.Queue(maxsize=10)
 
-LIVE_BUFFER_THRESHOLD = 500 * 1024 * 1024  # 500 MB
+LIVE_BUFFER_THRESHOLD = 256 * 1024 * 1024  # 256 MB
 
 def qimage_to_bytes(qimg: QImage) -> bytes:
     """Encode QImage ke PNG bytes."""
