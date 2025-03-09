@@ -16,11 +16,10 @@ class WorkerSignals(QObject):
 
 class VideoProcessingWorker(QRunnable):
     """
-    Worker untuk memproses video menggunakan MotionDetector berbasis OpenCV.
-    Fitur:
-      - GPU decoding: jika tersedia, menggunakan cv2.cudacodec.createVideoReader().
-      - Menggunakan fungsi CUDA untuk resize dan grayscale (untuk motion detection).
-      - Fallback ke CPU decoding jika GPU decoding tidak tersedia.
+    Worker untuk memproses video menggunakan GPU decoding (cv2.cudacodec).
+    Seluruh decoding video dilakukan dengan GPU. Jika terjadi error,
+    maka error akan langsung dilempar (tidak ada fallback ke CPU).
+    Motion detection dilakukan menggunakan GPU (Cupy).
     """
     def __init__(self, video_path: str, worker_index: int) -> None:
         super().__init__()
@@ -33,15 +32,10 @@ class VideoProcessingWorker(QRunnable):
     def run(self) -> None:
         logger.info(f"Starting processing for video: {self.video_path}")
         try:
-            use_gpu_decode = False
-            try:
-                gpu_reader = cv2.cudacodec.createVideoReader(self.video_path)
-                use_gpu_decode = True
-                logger.info("Using GPU decoding.")
-            except Exception as e:
-                logger.warning("GPU decoding not available, falling back to CPU decoding.")
-                cap = cv2.VideoCapture(self.video_path)
-
+            # Selalu pakai GPU decoding
+            gpu_reader = cv2.cudacodec.createVideoReader(self.video_path)
+            logger.info("Using GPU decoding.")
+            
             cap_meta = cv2.VideoCapture(self.video_path)
             total_frames = int(cap_meta.get(cv2.CAP_PROP_FRAME_COUNT))
             cap_meta.release()
@@ -49,45 +43,25 @@ class VideoProcessingWorker(QRunnable):
                 total_frames = 1
 
             frame_idx = 0
-            if use_gpu_decode:
-                ret, gpu_frame = gpu_reader.nextFrame()
-                if ret:
-                    frame = gpu_frame.download()
-                    self.detector.initialize(frame)
-                else:
-                    logger.error("Failed to read first frame using GPU decoding.")
-                    return
-            else:
-                ret, frame = cap.read()
-                if ret:
-                    self.detector.initialize(frame)
-                else:
-                    logger.error("Failed to read first frame using CPU decoding.")
-                    return
+            # Baca frame pertama dari GPU
+            ret, gpu_frame = gpu_reader.nextFrame()
+            if not ret:
+                logger.error("Failed to read first frame using GPU decoding.")
+                return
+            frame = gpu_frame.download()
+            self.detector.initialize(frame)
 
             start_time = time.time()
             processed_frames = 0
+            buffer_data = []
 
-            while ret:
-                if self.stop_flag:
-                    logger.warning(f"Stop flag received for {self.video_path}.")
+            while ret and not self.stop_flag:
+                ret, gpu_frame = gpu_reader.nextFrame()
+                if not ret:
                     break
-
-                if use_gpu_decode:
-                    ret, gpu_frame = gpu_reader.nextFrame()
-                    if ret:
-                        frame = gpu_frame.download()
-                    else:
-                        break
-                else:
-                    ret, frame = cap.read()
-                    if not ret:
-                        break
-
+                frame = gpu_frame.download()
                 dx, dy = self.detector.process_frame(frame)
-
-                # Simpan data motion per frame
-                buffer_data = [(frame_idx, dx, dy)]
+                buffer_data.append((frame_idx, dx, dy))
                 
                 qimg = convert_frame_to_qimage(frame)
                 self.signals.frameReady.emit(qimg)
@@ -98,10 +72,7 @@ class VideoProcessingWorker(QRunnable):
                 self.signals.progress.emit(progress, fps)
                 frame_idx += 1
 
-            if not use_gpu_decode:
-                cap.release()
-            if buffer_data:
-                append_motion_data(self.video_path, buffer_data)
+            append_motion_data(self.video_path, buffer_data)
             self.signals.progress.emit(100, fps)
             self.signals.finished.emit((self.video_path, None))
         except Exception as e:
