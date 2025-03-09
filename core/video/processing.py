@@ -17,9 +17,7 @@ class WorkerSignals(QObject):
 class VideoProcessingWorker(QRunnable):
     """
     Worker untuk memproses video menggunakan GPU decoding (cv2.cudacodec).
-    Seluruh decoding video dilakukan dengan GPU. Jika terjadi error,
-    maka error akan langsung dilempar (tidak ada fallback ke CPU).
-    Motion detection dilakukan menggunakan GPU (Cupy).
+    Motion detection dilakukan menggunakan MotionDetector yang sepenuhnya berjalan di GPU.
     """
     def __init__(self, video_path: str, worker_index: int) -> None:
         super().__init__()
@@ -30,12 +28,13 @@ class VideoProcessingWorker(QRunnable):
         self.detector = MotionDetector()
 
     def run(self) -> None:
-        logger.info(f"Starting processing for video: {self.video_path}")
+        logger.info(f"Memulai processing untuk video: {self.video_path}")
         try:
-            # Selalu pakai GPU decoding
+            # Selalu gunakan GPU decoding
             gpu_reader = cv2.cudacodec.createVideoReader(self.video_path)
-            logger.info("Using GPU decoding.")
+            logger.info("GPU decoding diaktifkan.")
             
+            # Ambil metadata frame untuk progress
             cap_meta = cv2.VideoCapture(self.video_path)
             total_frames = int(cap_meta.get(cv2.CAP_PROP_FRAME_COUNT))
             cap_meta.release()
@@ -43,12 +42,12 @@ class VideoProcessingWorker(QRunnable):
                 total_frames = 1
 
             frame_idx = 0
-            # Baca frame pertama dari GPU
             ret, gpu_frame = gpu_reader.nextFrame()
             if not ret:
-                logger.error("Failed to read first frame using GPU decoding.")
+                logger.error("Gagal membaca frame pertama dengan GPU decoding.")
                 return
             frame = gpu_frame.download()
+            logger.debug("Frame pertama berhasil didekode dengan GPU, mendownload frame ke CPU.")
             self.detector.initialize(frame)
 
             start_time = time.time()
@@ -60,6 +59,7 @@ class VideoProcessingWorker(QRunnable):
                 if not ret:
                     break
                 frame = gpu_frame.download()
+                logger.debug(f"Frame {frame_idx} didekode dengan GPU, mendownload ke CPU.")
                 dx, dy = self.detector.process_frame(frame)
                 buffer_data.append((frame_idx, dx, dy))
                 
@@ -76,6 +76,6 @@ class VideoProcessingWorker(QRunnable):
             self.signals.progress.emit(100, fps)
             self.signals.finished.emit((self.video_path, None))
         except Exception as e:
-            logger.exception(f"Exception in processing video: {self.video_path}")
+            logger.exception(f"Exception dalam processing video: {self.video_path}")
         finally:
-            logger.info(f"Finished processing for video: {self.video_path}")
+            logger.info(f"Selesai processing untuk video: {self.video_path}")

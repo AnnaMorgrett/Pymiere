@@ -17,9 +17,11 @@ from utils.file_utils import generate_thumbnail, frames_to_hhmmss
 class FolderProcessorWidget(QWidget):
     processingCompleted = Signal(dict, dict)  # (results, video_metadata)
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, live_thumbnail=True, parent=None) -> None:
+        super().__init__(parent)
         self.setWindowTitle("Premiere Marker Generator")
+
+        self.live_thumbnail = live_thumbnail
 
         mainLayout = QVBoxLayout(self)
 
@@ -116,7 +118,10 @@ class FolderProcessorWidget(QWidget):
 
             worker.signals.progress.connect(self.create_progress_callback(i))
             worker.signals.finished.connect(self.workerFinished)
-            worker.signals.frameReady.connect(lambda img, idx=i: self.onFrameReady(idx, img))
+
+            # Hanya hubungkan sinyal frameReady jika live_thumbnail == True
+            if self.live_thumbnail:
+                worker.signals.frameReady.connect(lambda img, idx=i: self.onFrameReady(idx, img))
 
             self.threadPool.start(worker)
 
@@ -141,11 +146,13 @@ class FolderProcessorWidget(QWidget):
         self.results[video_path] = raw_data
         self.active_workers -= 1
 
-        new_pixmap = generate_thumbnail(video_path, 120, 68, last_frame=True)
-        if video_path in self.video_files:
-            idx = self.video_files.index(video_path)
-            if 0 <= idx < len(self.itemWidgets):
-                self.itemWidgets[idx].thumbnailLabel.setPixmap(new_pixmap)
+        # Generate final thumbnail (last frame) only if live_thumbnail is True
+        if self.live_thumbnail:
+            new_pixmap = generate_thumbnail(video_path, 120, 68, last_frame=True)
+            if video_path in self.video_files:
+                idx = self.video_files.index(video_path)
+                if 0 <= idx < len(self.itemWidgets):
+                    self.itemWidgets[idx].thumbnailLabel.setPixmap(new_pixmap)
 
         if self.active_workers == 0:
             self.processingCompleted.emit(self.results, self.video_metadata)

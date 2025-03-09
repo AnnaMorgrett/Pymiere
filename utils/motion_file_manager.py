@@ -37,7 +37,6 @@ def load_motion_data(video_path: str) -> dict:
     data_dict = {}
     with open(txt_path, "r", encoding="utf-8") as f:
         lines = f.read().splitlines()
-        # Lewati header "frame,dx,dy"
         for line in lines[1:]:
             parts = line.split(",")
             if len(parts) == 3:

@@ -10,8 +10,9 @@ from utils.motion_file_manager import load_motion_data
 from utils.file_utils import generate_thumbnail
 
 class VideoInspector(QWidget):
-    def __init__(self, parent=None) -> None:
+    def __init__(self, live_thumbnail=True, parent=None) -> None:
         super().__init__(parent)
+        self.live_thumbnail = live_thumbnail
         self.setWindowTitle("Video Inspector")
         self.resize(1000, 600)
 
@@ -29,7 +30,11 @@ class VideoInspector(QWidget):
         self.thumbnailLabel.setAlignment(Qt.AlignCenter)
         self.thumbnailLabel.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.thumbnailLabel.setStyleSheet("background-color: black;")
-        self.thumbnailLabel.show()
+        
+        if self.live_thumbnail:
+            self.thumbnailLabel.show()
+        else:
+            self.thumbnailLabel.hide()
 
         main_layout = QVBoxLayout(self)
         main_layout.addWidget(self.container, stretch=1)
@@ -74,12 +79,15 @@ class VideoInspector(QWidget):
         self.play_button.setText("Play")
         self.isPlaying = False
 
-        thumb = generate_thumbnail(video_path, thumb_width=320, thumb_height=180, last_frame=False)
-        if not thumb.isNull():
-            self.thumbnailLabel.setPixmap(thumb)
-            self.thumbnailLabel.show()
+        if self.live_thumbnail:
+            thumb = generate_thumbnail(video_path, thumb_width=320, thumb_height=180, last_frame=False)
+            if not thumb.isNull():
+                self.thumbnailLabel.setPixmap(thumb)
+                self.thumbnailLabel.show()
+            else:
+                self.thumbnailLabel.clear()
         else:
-            self.thumbnailLabel.clear()
+            self.thumbnailLabel.hide()
 
         if metadata and 'width' in metadata and 'height' in metadata:
             w = metadata['width']
@@ -114,7 +122,7 @@ class VideoInspector(QWidget):
         self.isPlaying = False
         self.play_button.setText("Play")
         logger.debug("Video stopped.")
-        if self.thumbnailLabel.pixmap():
+        if self.live_thumbnail and self.thumbnailLabel.pixmap():
             self.thumbnailLabel.show()
 
     @Slot(int)
@@ -143,7 +151,8 @@ class VideoInspector(QWidget):
     def on_playback_state_changed(self, state):
         from PySide6.QtMultimedia import QMediaPlayer
         if state == QMediaPlayer.PlayingState:
-            self.thumbnailLabel.hide()
+            if self.live_thumbnail:
+                self.thumbnailLabel.hide()
         elif state == QMediaPlayer.StoppedState:
-            if self.thumbnailLabel.pixmap():
+            if self.live_thumbnail and self.thumbnailLabel.pixmap():
                 self.thumbnailLabel.show()

@@ -12,8 +12,8 @@ def generate_thumbnail(filepath: str, thumb_width=120, thumb_height=68, last_fra
     ret, frame = cap.read()
     cap.release()
     if ret and frame is not None:
-        # Coba gunakan OpenCV CUDA untuk resize
         try:
+            # Gunakan OpenCV CUDA untuk resize
             gpu_frame = cv2.cuda_GpuMat()
             gpu_frame.upload(frame)
             gpu_resized = cv2.cuda.resize(gpu_frame, (thumb_width, thumb_height))

@@ -11,15 +11,18 @@ from core.xml.generator import create_timeline_xml, prettify
 from utils.motion_file_manager import load_motion_data
 
 class MainWindow(QWidget):
-    def __init__(self) -> None:
+    def __init__(self, live_thumbnail=True):
         super().__init__()
         self.setObjectName("mainWindow")
         self.setWindowTitle("Premiere Marker Generator")
         self.setMinimumSize(800, 600)
         self.resize(1000, 700)
 
+        self.live_thumbnail = live_thumbnail
+
         main_layout = QVBoxLayout()
 
+        # Menu bar
         menu_bar = QMenuBar(self)
         help_menu = QMenu("Help", self)
         about_action = QAction("About", self)
@@ -28,18 +31,22 @@ class MainWindow(QWidget):
         menu_bar.addMenu(help_menu)
         main_layout.setMenuBar(menu_bar)
 
+        # Stacked widget
         self.stack = QStackedWidget()
         main_layout.addWidget(self.stack)
 
+        # System Monitor
         self.system_monitor = SystemMonitorWidget()
         main_layout.addWidget(self.system_monitor)
 
         self.setLayout(main_layout)
 
-        self.folderProcessor = FolderProcessorWidget()
+        # Folder Processor
+        self.folderProcessor = FolderProcessorWidget(live_thumbnail=self.live_thumbnail)
         self.folderProcessor.processingCompleted.connect(self.onProcessingCompleted)
         self.stack.addWidget(self.folderProcessor)
 
+        # Inspector Page
         self.inspectorPage = QWidget()
         inspectorLayout = QHBoxLayout()
 
@@ -48,7 +55,7 @@ class MainWindow(QWidget):
         inspectorLayout.addWidget(self.videoListWidget, 1)
 
         rightLayout = QVBoxLayout()
-        self.videoInspector = VideoInspector()
+        self.videoInspector = VideoInspector(live_thumbnail=self.live_thumbnail)
         rightLayout.addWidget(self.videoInspector, 5)
 
         thresholdLayout = QHBoxLayout()
