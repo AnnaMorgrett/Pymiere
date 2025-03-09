@@ -16,7 +16,7 @@ from multiprocessing import Queue
 _local_decode_queue = queue.Queue(maxsize=10)
 _local_process_queue = queue.Queue(maxsize=10)
 
-LIVE_BUFFER_THRESHOLD = 256 * 1024 * 1024  # 256 MB
+LIVE_BUFFER_THRESHOLD = 500 * 1024 * 1024  # 500 MB (tidak dipakai lagi karena live update setiap 5 detik)
 
 def qimage_to_bytes(qimg: QImage) -> bytes:
     """Encode QImage ke PNG bytes."""
@@ -83,61 +83,69 @@ class DisplayThread(threading.Thread):
         self.video_path = video_path
         self.total_frames = total_frames
         self.progress_queue = progress_queue  # multiprocessing.Queue untuk update ke proses utama
-        self.live_buffer = []
-        self.live_buffer_bytes = 0
+        self.last_live_update = 0  # Waktu update live view terakhir
         self.start_time = time.time()
         self.processed_frames = 0
         self.stop_flag = False
 
-    def _estimate_gpu_frame_bytes(self, gpu_frame):
-        width, height = gpu_frame.size()  # (width, height)
-        return width * height * 4  # asumsikan grayscale float32 (4 byte per pixel)
-
-    def _update_live_buffer(self, gpu_frame):
-        frame_size = self._estimate_gpu_frame_bytes(gpu_frame)
-        self.live_buffer.append(gpu_frame)
-        self.live_buffer_bytes += frame_size
-        if self.live_buffer_bytes >= LIVE_BUFFER_THRESHOLD:
-            last_frame = self.live_buffer[-1]
-            frame_cpu = last_frame.download()
-            qimg = convert_frame_to_qimage(frame_cpu)
-            # Encode QImage ke bytes agar bisa dipickle
-            img_bytes = qimage_to_bytes(qimg)
-            self.progress_queue.put({'video_path': self.video_path, 'img_bytes': img_bytes, 'progress': None, 'fps': None})
-            self.live_buffer.clear()
-            self.live_buffer_bytes = 0
-
     def run(self):
         frame_index = 0
         buffer_data = []
+        update_interval = 5.0  # Live view update tiap 5 detik
         while not self.stop_flag:
             item = _local_process_queue.get()
             if item is None:
                 break
             frame, dx, dy, idx = item
-            if self.live_thumbnail:
-                gpu_frame = cv2.cuda_GpuMat()
-                gpu_frame.upload(frame)
-                self._update_live_buffer(gpu_frame)
             buffer_data.append((idx, dx, dy))
             self.processed_frames += 1
             progress = int((frame_index / self.total_frames) * 100)
             fps = self.processed_frames / (time.time() - self.start_time + 1e-5)
-            self.progress_queue.put({'video_path': self.video_path, 'img_bytes': None, 'progress': progress, 'fps': fps})
+            self.progress_queue.put({
+                'video_path': self.video_path,
+                'img_bytes': None,
+                'progress': progress,
+                'fps': fps
+            })
             frame_index += 1
+
+            # Update live thumbnail hanya setiap 5 detik
+            current_time = time.time()
+            if self.live_thumbnail and (current_time - self.last_live_update >= update_interval):
+                gpu_frame = cv2.cuda_GpuMat()
+                gpu_frame.upload(frame)
+                frame_cpu = gpu_frame.download()
+                qimg = convert_frame_to_qimage(frame_cpu)
+                img_bytes = qimage_to_bytes(qimg)
+                self.progress_queue.put({
+                    'video_path': self.video_path,
+                    'img_bytes': img_bytes,
+                    'progress': None,
+                    'fps': None
+                })
+                self.last_live_update = current_time
+
             _local_process_queue.task_done()
 
-        if self.live_thumbnail and self.live_buffer:
-            last_frame = self.live_buffer[-1]
-            frame_cpu = last_frame.download()
+        # Update live thumbnail terakhir
+        if self.live_thumbnail:
+            gpu_frame = cv2.cuda_GpuMat()
+            gpu_frame.upload(frame)
+            frame_cpu = gpu_frame.download()
             qimg = convert_frame_to_qimage(frame_cpu)
             img_bytes = qimage_to_bytes(qimg)
-            self.progress_queue.put({'video_path': self.video_path, 'img_bytes': img_bytes, 'progress': None, 'fps': None})
-            self.live_buffer.clear()
-            self.live_buffer_bytes = 0
-
+            self.progress_queue.put({
+                'video_path': self.video_path,
+                'img_bytes': img_bytes,
+                'progress': None,
+                'fps': None
+            })
         append_motion_data(self.video_path, buffer_data)
-        self.progress_queue.put({'video_path': self.video_path, 'finished': True, 'motion_data': buffer_data})
+        self.progress_queue.put({
+            'video_path': self.video_path,
+            'finished': True,
+            'motion_data': buffer_data
+        })
 
     def stop(self):
         self.stop_flag = True

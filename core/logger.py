@@ -1,5 +1,6 @@
 import logging
 import os
+from config import ENABLE_LOGGING  # Impor konfigurasi
 
 LOG_FILE = os.path.join(os.path.dirname(__file__), "pymiere_debug.log")
 
@@ -30,3 +31,6 @@ logging.basicConfig(
 logger = logging.getLogger("Pymiere")
 for handler in logger.handlers:
     handler.addFilter(ThrottleFilter(3.0))
+
+# Atur logger sesuai dengan ENABLE_LOGGING
+logger.disabled = not ENABLE_LOGGING

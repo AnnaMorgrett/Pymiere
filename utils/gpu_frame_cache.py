@@ -1,7 +1,7 @@
 import cupy as cp
 
 class GPUFrameCache:
-    def __init__(self, max_bytes=256 * 1024 * 1024):
+    def __init__(self, max_bytes=512 * 1024 * 1024):
         self.cache = {}
         self.order = []
         self.max_bytes = max_bytes
