@@ -5,7 +5,7 @@ from PySide6.QtCore import QRunnable, QObject, Signal
 from PySide6.QtGui import QImage
 from core.logger import logger
 from core.video.motion import MotionDetector
-from core.video.metadata import get_video_metadata
+from core.metadata import get_media_metadata
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
 

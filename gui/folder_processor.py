@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap, QImage
-from core.video.metadata import get_video_metadata
+from core.metadata import get_media_metadata
 from core.logger import logger
 from utils.file_utils import generate_thumbnail, frames_to_hhmmss
 from core.video.processing_pipeline_mp import run_pipeline_process
@@ -111,7 +111,7 @@ class FolderProcessorWidget(QWidget):
             self.progress_updates.clear()
 
             for f in files:
-                meta = get_video_metadata(f)
+                meta = get_media_metadata(f)
                 self.video_metadata[f] = meta
                 self.video_files.append(f)
                 duration_str = frames_to_hhmmss(meta["frame_count"], meta["frame_rate"])
