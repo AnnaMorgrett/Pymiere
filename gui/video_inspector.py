@@ -30,7 +30,6 @@ class VideoInspector(QWidget):
         self.thumbnailLabel.setAlignment(Qt.AlignCenter)
         self.thumbnailLabel.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.thumbnailLabel.setStyleSheet("background-color: black;")
-        
         if self.live_thumbnail:
             self.thumbnailLabel.show()
         else:

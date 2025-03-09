@@ -4,8 +4,8 @@ from PySide6.QtMultimediaWidgets import QVideoWidget
 
 class ResponsiveVideoContainer(QWidget):
     """
-    Container responsif yang meniru konsep iframe responsif di HTML.
-    Mempertahankan aspect ratio (default 16:9) dengan metode heightForWidth.
+    Container responsif meniru konsep iframe responsif di HTML.
+    Mempertahankan aspect ratio (default 16:9).
     """
     def __init__(self, aspect_ratio=16/9, parent=None):
         super().__init__(parent)

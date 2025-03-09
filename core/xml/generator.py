@@ -112,5 +112,6 @@ def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None)
 
 def prettify(elem: ET.Element) -> str:
     rough_string = ET.tostring(elem, "utf-8")
+    from xml.dom import minidom
     reparsed = minidom.parseString(rough_string)
     return reparsed.toprettyxml(indent="    ", encoding="UTF-8").decode("UTF-8")

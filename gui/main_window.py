@@ -11,18 +11,15 @@ from core.xml.generator import create_timeline_xml, prettify
 from utils.motion_file_manager import load_motion_data
 
 class MainWindow(QWidget):
-    def __init__(self, live_thumbnail=True):
+    def __init__(self) -> None:
         super().__init__()
         self.setObjectName("mainWindow")
         self.setWindowTitle("Premiere Marker Generator")
         self.setMinimumSize(800, 600)
         self.resize(1000, 700)
 
-        self.live_thumbnail = live_thumbnail
-
         main_layout = QVBoxLayout()
 
-        # Menu bar
         menu_bar = QMenuBar(self)
         help_menu = QMenu("Help", self)
         about_action = QAction("About", self)
@@ -31,22 +28,18 @@ class MainWindow(QWidget):
         menu_bar.addMenu(help_menu)
         main_layout.setMenuBar(menu_bar)
 
-        # Stacked widget
         self.stack = QStackedWidget()
         main_layout.addWidget(self.stack)
 
-        # System Monitor
         self.system_monitor = SystemMonitorWidget()
         main_layout.addWidget(self.system_monitor)
 
         self.setLayout(main_layout)
 
-        # Folder Processor
-        self.folderProcessor = FolderProcessorWidget(live_thumbnail=self.live_thumbnail)
+        self.folderProcessor = FolderProcessorWidget(live_thumbnail=True)
         self.folderProcessor.processingCompleted.connect(self.onProcessingCompleted)
         self.stack.addWidget(self.folderProcessor)
 
-        # Inspector Page
         self.inspectorPage = QWidget()
         inspectorLayout = QHBoxLayout()
 
@@ -55,7 +48,7 @@ class MainWindow(QWidget):
         inspectorLayout.addWidget(self.videoListWidget, 1)
 
         rightLayout = QVBoxLayout()
-        self.videoInspector = VideoInspector(live_thumbnail=self.live_thumbnail)
+        self.videoInspector = VideoInspector(live_thumbnail=True)
         rightLayout.addWidget(self.videoInspector, 5)
 
         thresholdLayout = QHBoxLayout()
@@ -75,6 +68,9 @@ class MainWindow(QWidget):
         inspectorLayout.addLayout(rightLayout, 3)
         self.inspectorPage.setLayout(inspectorLayout)
         self.stack.addWidget(self.inspectorPage)
+
+        # Pastikan halaman default adalah folderProcessor
+        self.stack.setCurrentWidget(self.folderProcessor)
 
         self.processedVideos = {}
         self.video_metadata = {}
@@ -154,9 +150,13 @@ class MainWindow(QWidget):
             timeline_offset += meta["frame_count"]
             metadata_list.append(meta)
 
-        sample_video = sorted_paths[0]
-        timeline_name = os.path.basename(os.path.dirname(os.path.abspath(sample_video)))
+        if sorted_paths:
+            sample_video = sorted_paths[0]
+            timeline_name = os.path.basename(os.path.dirname(os.path.abspath(sample_video)))
+        else:
+            timeline_name = "Untitled"
 
+        from core.xml.generator import create_timeline_xml, prettify
         xmeml = create_timeline_xml(video_files, metadata_list, timeline_name, markers=all_markers)
         xml_str = prettify(xmeml)
         doctype = "<!DOCTYPE xmeml>"
@@ -164,7 +164,10 @@ class MainWindow(QWidget):
                                      '<?xml version="1.0" encoding="UTF-8"?>\n' + doctype,
                                      1)
 
-        output_file = os.path.join(os.path.dirname(os.path.abspath(sample_video)), f"{timeline_name}_markers.xml")
+        if sorted_paths:
+            output_file = os.path.join(os.path.dirname(os.path.abspath(sample_video)), f"{timeline_name}_markers.xml")
+        else:
+            output_file = os.path.join(os.getcwd(), "untitled_markers.xml")
         output_file = os.path.normpath(output_file)
 
         with open(output_file, "w", encoding="UTF-8") as f:

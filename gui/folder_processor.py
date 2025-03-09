@@ -1,26 +1,52 @@
 import os
 import cv2
-import multiprocessing
 import psutil
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QListWidget,
     QListWidgetItem, QMessageBox, QFileDialog, QSizePolicy, QLabel, QProgressBar
 )
-from PySide6.QtCore import QThreadPool, Signal, Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap, QImage
-from core.video.processing import VideoProcessingWorker
 from core.video.metadata import get_video_metadata
 from core.logger import logger
-from .video_list_item_widget import VideoListItemWidget
 from utils.file_utils import generate_thumbnail, frames_to_hhmmss
+from core.video.processing_pipeline_mp import run_pipeline_process
+from multiprocessing import Process, Queue
+from gui.video_list_item_widget import VideoListItemWidget
+from PySide6.QtCore import QBuffer, QIODevice, QByteArray
+
+def bytes_to_qimage(img_bytes: bytes) -> QImage:
+    """Decode PNG bytes ke QImage."""
+    ba = QByteArray(img_bytes)
+    buf = QBuffer(ba)
+    buf.open(QIODevice.ReadOnly)
+    qimg = QImage()
+    qimg.load(buf, "PNG")
+    return qimg
+
+class PipelineProcessWrapper:
+    def __init__(self, video_path, live_thumbnail):
+        self.video_path = video_path
+        self.live_thumbnail = live_thumbnail
+        self.queue = Queue()
+        self.process = Process(target=run_pipeline_process, args=(video_path, live_thumbnail, self.queue))
+
+    def start(self):
+        self.process.start()
+
+    def stop(self):
+        self.process.terminate()
+
+    def join(self):
+        self.process.join()
 
 class FolderProcessorWidget(QWidget):
-    processingCompleted = Signal(dict, dict)  # (results, video_metadata)
+    from PySide6.QtCore import Signal
+    processingCompleted = Signal(dict, dict)
 
     def __init__(self, live_thumbnail=True, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Premiere Marker Generator")
-
         self.live_thumbnail = live_thumbnail
 
         mainLayout = QVBoxLayout(self)
@@ -54,10 +80,14 @@ class FolderProcessorWidget(QWidget):
         self.video_files = []
         self.results = {}
         self.video_metadata = {}
-        self.threadPool = QThreadPool()
-        self.workers = []
-        self.active_workers = 0
-        self.itemWidgets = []
+        self.pipeline_processes = {}
+        self.itemWidgets = {}
+        self.progress_updates = {}
+
+        self.poll_timer = QTimer(self)
+        self.poll_timer.setInterval(500)  # poll setiap 500ms
+        self.poll_timer.timeout.connect(self.poll_updates)
+        self.poll_timer.start()
 
     def selectFolder(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Select Video Folder")
@@ -76,104 +106,68 @@ class FolderProcessorWidget(QWidget):
             self.video_files = []
             self.results = {}
             self.video_metadata = {}
-            self.itemWidgets = []
+            self.pipeline_processes.clear()
+            self.itemWidgets.clear()
+            self.progress_updates.clear()
 
-            # Ekstrak metadata untuk setiap file
             for f in files:
                 meta = get_video_metadata(f)
                 self.video_metadata[f] = meta
                 self.video_files.append(f)
-
-            # Generate thumbnail untuk playlist
-            for video in self.video_files:
-                meta = self.video_metadata[video]
                 duration_str = frames_to_hhmmss(meta["frame_count"], meta["frame_rate"])
-                display_text = f"{os.path.basename(video)} ({duration_str})"
+                display_text = f"{os.path.basename(f)} ({duration_str})"
 
-                pixmap = generate_thumbnail(video, 120, 68, last_frame=False)
-                itemWidget = VideoListItemWidget(pixmap, display_text)
-                self.itemWidgets.append(itemWidget)
+                thumb = generate_thumbnail(f, 120, 68, last_frame=False)
+                itemWidget = VideoListItemWidget(thumb, display_text)
 
                 listItem = QListWidgetItem(self.listWidget)
                 listItem.setSizeHint(itemWidget.sizeHint())
                 self.listWidget.addItem(listItem)
                 self.listWidget.setItemWidget(listItem, itemWidget)
 
-            self.active_workers = len(self.video_files)
-            self.processVideos()
+                self.itemWidgets[f] = (listItem, itemWidget)
+                self.progress_updates[f] = {'progress': 0, 'fps': 0.0}
 
-    def create_progress_callback(self, index: int):
-        return lambda prog, fps: self.updateProgress(index, prog, fps)
+            for video in self.video_files:
+                proc_wrapper = PipelineProcessWrapper(video, self.live_thumbnail)
+                self.pipeline_processes[video] = proc_wrapper
+                proc_wrapper.start()
 
-    def processVideos(self) -> None:
-        self.active_workers = len(self.video_files)
-        self.workers = []
-        max_threads = psutil.cpu_count(logical=False) or multiprocessing.cpu_count()
-        self.threadPool.setMaxThreadCount(max_threads)
-        logger.info(f"Starting processing of {self.active_workers} videos with up to {max_threads} threads.")
-
-        for i, video in enumerate(self.video_files):
-            worker = VideoProcessingWorker(video, i)
-            self.workers.append(worker)
-
-            worker.signals.progress.connect(self.create_progress_callback(i))
-            worker.signals.finished.connect(self.workerFinished)
-
-            # Hanya hubungkan sinyal frameReady jika live_thumbnail == True
-            if self.live_thumbnail:
-                worker.signals.frameReady.connect(lambda img, idx=i: self.onFrameReady(idx, img))
-
-            self.threadPool.start(worker)
-
-    def onFrameReady(self, index: int, image: QImage):
-        if 0 <= index < len(self.itemWidgets):
-            pixmap = QPixmap.fromImage(image)
-            scaled = pixmap.scaled(120, 68, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            self.itemWidgets[index].thumbnailLabel.setPixmap(scaled)
-
-    def updateProgress(self, index: int, progress: int, fps: float) -> None:
-        if 0 <= index < len(self.itemWidgets):
-            widget = self.itemWidgets[index]
-            widget.updateProgress(progress, fps)
-        total = sum(w.progressBar.value() for w in self.itemWidgets)
-        avg = total // len(self.itemWidgets) if self.itemWidgets else 0
-        self.overallProgressBar.setValue(avg)
-
-    def workerFinished(self, result):
-        video_path, raw_data = result
-        if raw_data is None:
-            raw_data = []
-        self.results[video_path] = raw_data
-        self.active_workers -= 1
-
-        # Generate final thumbnail (last frame) only if live_thumbnail is True
-        if self.live_thumbnail:
-            new_pixmap = generate_thumbnail(video_path, 120, 68, last_frame=True)
-            if video_path in self.video_files:
-                idx = self.video_files.index(video_path)
-                if 0 <= idx < len(self.itemWidgets):
-                    self.itemWidgets[idx].thumbnailLabel.setPixmap(new_pixmap)
-
-        if self.active_workers == 0:
+    def poll_updates(self):
+        for video, proc_wrapper in self.pipeline_processes.items():
+            while not proc_wrapper.queue.empty():
+                update = proc_wrapper.queue.get()
+                if update.get('finished', False):
+                    self.results[video] = update.get('motion_data', [])
+                    final_thumb = generate_thumbnail(video, 120, 68, last_frame=True)
+                    if video in self.itemWidgets:
+                        _, itemWidget = self.itemWidgets[video]
+                        itemWidget.thumbnailLabel.setPixmap(final_thumb)
+                else:
+                    if update.get('progress') is not None:
+                        self.progress_updates[video]['progress'] = update['progress']
+                        self.progress_updates[video]['fps'] = update.get('fps', 0.0)
+                    if update.get('img_bytes') is not None and self.live_thumbnail:
+                        qimg = bytes_to_qimage(update['img_bytes'])
+                        if video in self.itemWidgets:
+                            _, itemWidget = self.itemWidgets[video]
+                            pixmap = QPixmap.fromImage(qimg)
+                            scaled = pixmap.scaled(120, 68, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                            itemWidget.thumbnailLabel.setPixmap(scaled)
+            if video in self.itemWidgets:
+                _, itemWidget = self.itemWidgets[video]
+                prog_val = self.progress_updates[video]['progress']
+                fps_val = self.progress_updates[video]['fps']
+                itemWidget.updateProgress(prog_val, fps_val)
+            if self.progress_updates:
+                avg_progress = sum(d['progress'] for d in self.progress_updates.values()) / len(self.progress_updates)
+                self.overallProgressBar.setValue(int(avg_progress))
+        if len(self.results) == len(self.video_files) and self.video_files:
+            self.poll_timer.stop()
             self.processingCompleted.emit(self.results, self.video_metadata)
 
     def stopProcessing(self) -> None:
-        for worker in self.workers:
-            worker.stop_flag = True
-            try:
-                worker.signals.progress.disconnect()
-            except Exception:
-                pass
-        self.threadPool.clear()
-        self.overallProgressBar.setValue(0)
-        self.stopButton.setText("Start Processing")
-        self.stopButton.clicked.disconnect()
-        self.stopButton.clicked.connect(self.startProcessing)
-
-    def startProcessing(self) -> None:
-        self.results = {}
-        self.overallProgressBar.setValue(0)
-        self.stopButton.setText("Stop Processing")
-        self.stopButton.clicked.disconnect()
-        self.stopButton.clicked.connect(self.stopProcessing)
-        self.processVideos()
+        for video, proc_wrapper in self.pipeline_processes.items():
+            proc_wrapper.stop()
+        self.pipeline_processes.clear()
+        QMessageBox.information(self, "Stop", "Processing Stopped.")

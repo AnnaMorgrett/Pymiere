@@ -3,69 +3,46 @@ import cupy as cp
 from core.logger import logger
 from utils.gpu_frame_cache import GPUFrameCache
 
-# Variabel global untuk cache frame di GPU
 frame_cache = GPUFrameCache(max_bytes=500 * 1024 * 1024)
 
-# Variabel global agar log hanya muncul sekali untuk GPU/CPU
 GPU_USED_ONCE = False
 CPU_USED_ONCE = False
 
 def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
-    """
-    Mengupload frame (BGR atau BGRA) ke GPU, mengonversinya ke grayscale menggunakan cv2.cuda,
-    lalu mengembalikan hasilnya sebagai Cupy array (float32).
-    Jika frame sudah grayscale, langsung dikonversi ke Cupy array.
-    Jika cache_key diberikan, periksa cache terlebih dahulu.
-    """
     global GPU_USED_ONCE, CPU_USED_ONCE
     if cache_key is not None:
         cached = frame_cache.get_frame(cache_key)
         if cached is not None:
             return cached
-
     try:
         if len(frame.shape) < 3 or frame.shape[2] == 1:
             if not CPU_USED_ONCE:
-                logger.debug("Motion: Frame sudah grayscale; gunakan CPU (pertama kali).")
+                logger.debug("Motion: CPU digunakan untuk frame grayscale (pertama kali).")
                 CPU_USED_ONCE = True
             result = cp.asarray(frame.astype('float32'))
         else:
-            # Jika frame memiliki 4 channel, gunakan COLOR_BGRA2GRAY
-            if frame.shape[2] == 4:
-                conversion_flag = cv2.COLOR_BGRA2GRAY
-            else:
-                conversion_flag = cv2.COLOR_BGR2GRAY
-
+            conversion_flag = cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
             if not GPU_USED_ONCE:
-                logger.debug("Motion: Menggunakan GPU untuk konversi grayscale (pertama kali).")
+                logger.debug("Motion: GPU digunakan untuk konversi grayscale (pertama kali).")
                 GPU_USED_ONCE = True
-
             gpu_frame = cv2.cuda_GpuMat()
             gpu_frame.upload(frame)
             gpu_gray = cv2.cuda.cvtColor(gpu_frame, conversion_flag)
             gray_np = gpu_gray.download().astype('float32')
             result = cp.asarray(gray_np)
     except Exception as e:
-        logger.warning("Motion: Konversi grayscale dengan GPU gagal, fallback ke CPU.", exc_info=e)
+        logger.warning("Motion: GPU grayscale gagal, fallback ke CPU.", exc_info=e)
         if len(frame.shape) < 3 or frame.shape[2] == 1:
             gray = frame.astype('float32')
         else:
-            if frame.shape[2] == 4:
-                conversion_flag = cv2.COLOR_BGRA2GRAY
-            else:
-                conversion_flag = cv2.COLOR_BGR2GRAY
+            conversion_flag = cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
             gray = cv2.cvtColor(frame, conversion_flag).astype('float32')
         result = cp.asarray(gray)
-
     if cache_key is not None:
         frame_cache.add_frame(cache_key, result)
     return result
 
 def phase_correlate_gpu(A: cp.ndarray, B: cp.ndarray, eps=1e-8) -> tuple:
-    """
-    Menghitung phase correlation antara dua Cupy arrays (A dan B) menggunakan FFT GPU.
-    Mengembalikan pergeseran (dx, dy) sebagai tuple.
-    """
     F1 = cp.fft.fft2(A)
     F2 = cp.fft.fft2(B)
     R = F1 * cp.conj(F2)
@@ -81,10 +58,6 @@ def phase_correlate_gpu(A: cp.ndarray, B: cp.ndarray, eps=1e-8) -> tuple:
     return dx, dy
 
 class MotionDetector:
-    """
-    MotionDetector yang menggunakan OpenCV CUDA untuk konversi grayscale dan Cupy untuk
-    FFT serta phase correlation di GPU.
-    """
     def __init__(self) -> None:
         self.prev_gray = None
 
@@ -98,5 +71,5 @@ class MotionDetector:
         current_gray = to_grayscale_cuda(frame, cache_key=key)
         dx, dy = phase_correlate_gpu(self.prev_gray, current_gray)
         self.prev_gray = current_gray
-        logger.debug(f"MotionDetector: Motion detected (dx: {dx}, dy: {dy}).")
+        # logger.debug(f"MotionDetector: Motion detected (dx: {dx}, dy: {dy}).")  # Spam dihapus
         return float(dx), float(dy)

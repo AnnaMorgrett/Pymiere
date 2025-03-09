@@ -1,15 +1,6 @@
 import os
 
 def append_motion_data(video_path: str, raw_data: list) -> None:
-    """
-    Menambahkan (append) data motion (frame, dx, dy) ke file .txt di subfolder 'scan'
-    pada folder video. Jika file belum ada, file dibuat beserta header.
-    Format:
-        frame,dx,dy
-        0,0.0,0.0
-        1,1.2,-0.4
-        ...
-    """
     scan_folder = os.path.join(os.path.dirname(video_path), "scan")
     os.makedirs(scan_folder, exist_ok=True)
     base_name = os.path.splitext(os.path.basename(video_path))[0]
@@ -23,10 +14,6 @@ def append_motion_data(video_path: str, raw_data: list) -> None:
             f.write(f"{frame_index},{dx},{dy}\n")
 
 def load_motion_data(video_path: str) -> dict:
-    """
-    Membaca data motion dari file .txt di subfolder 'scan' pada folder video.
-    Mengembalikan dictionary {frame: (dx, dy)}. Jika file tidak ada, mengembalikan {}.
-    """
     scan_folder = os.path.join(os.path.dirname(video_path), "scan")
     base_name = os.path.splitext(os.path.basename(video_path))[0]
     txt_path = os.path.join(scan_folder, f"{base_name}.txt")

@@ -13,12 +13,11 @@ def generate_thumbnail(filepath: str, thumb_width=120, thumb_height=68, last_fra
     cap.release()
     if ret and frame is not None:
         try:
-            # Gunakan OpenCV CUDA untuk resize
             gpu_frame = cv2.cuda_GpuMat()
             gpu_frame.upload(frame)
             gpu_resized = cv2.cuda.resize(gpu_frame, (thumb_width, thumb_height))
             frame = gpu_resized.download()
-        except Exception as e:
+        except Exception:
             frame = cv2.resize(frame, (thumb_width, thumb_height), interpolation=cv2.INTER_AREA)
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         h, w, ch = rgb_frame.shape
