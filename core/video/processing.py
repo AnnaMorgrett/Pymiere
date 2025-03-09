@@ -1,6 +1,5 @@
 import cv2
 import time
-import numpy as np
 from PySide6.QtCore import QRunnable, QObject, Signal
 from PySide6.QtGui import QImage
 from core.logger import logger

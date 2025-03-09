@@ -63,10 +63,6 @@ Ensure you have the following installed:
   ```bash
   pip install pymediainfo
   ```
-- numpy – For numerical operations and array handling
-  ```bash
-  pip install numpy
-  ```
 
 ## Installation & Running
 

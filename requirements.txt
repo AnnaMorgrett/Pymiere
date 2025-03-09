@@ -2,5 +2,5 @@ pyside6
 pymediainfo
 psutil
 gputil
-numpy
 setuptools
+cupy-cuda11x
