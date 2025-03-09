@@ -17,13 +17,11 @@ class SystemMonitorWidget(QWidget):
         layout.addStretch()
         self.setLayout(layout)
 
-        # Atur timer untuk update setiap 5 detik (5000 ms)
         self.timer = QTimer(self)
         self.timer.setInterval(5000)
         self.timer.timeout.connect(self.update_stats)
         self.timer.start()
 
-        # Lakukan update statistik saat inisialisasi
         self.update_stats()
 
     def update_stats(self) -> None:

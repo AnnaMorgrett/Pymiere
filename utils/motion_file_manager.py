@@ -4,7 +4,6 @@ def append_motion_data(video_path: str, raw_data: list) -> None:
     """
     Menambahkan (append) data motion (frame, dx, dy) ke file .txt di subfolder 'scan'
     pada folder video. Jika file belum ada, file dibuat beserta header.
-    
     Format:
         frame,dx,dy
         0,0.0,0.0

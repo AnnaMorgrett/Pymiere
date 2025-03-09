@@ -8,7 +8,6 @@ from gui.overlay import OverlayWidget
 from core.logger import logger
 from utils.motion_file_manager import load_motion_data
 from utils.file_utils import generate_thumbnail
-# Pastikan metadata (width, height) diambil dari get_video_metadata
 
 class VideoInspector(QWidget):
     def __init__(self, parent=None) -> None:
@@ -20,14 +19,12 @@ class VideoInspector(QWidget):
         self.audio_output = QAudioOutput()
         self.player.setAudioOutput(self.audio_output)
 
-        # Gunakan container responsif
         self.container = ResponsiveVideoContainer(aspect_ratio=16/9, parent=self)
         self.player.setVideoOutput(self.container.video_widget)
 
         self.overlay = OverlayWidget(parent=self.container.video_widget)
         self.overlay.raise_()
 
-        # Label thumbnail untuk menampilkan frame pertama sebelum play
         self.thumbnailLabel = QLabel(self.container)
         self.thumbnailLabel.setAlignment(Qt.AlignCenter)
         self.thumbnailLabel.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
@@ -84,7 +81,6 @@ class VideoInspector(QWidget):
         else:
             self.thumbnailLabel.clear()
 
-        # Jika metadata tersedia, update aspect ratio container
         if metadata and 'width' in metadata and 'height' in metadata:
             w = metadata['width']
             h = metadata['height']

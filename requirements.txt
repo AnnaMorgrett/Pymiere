@@ -1,5 +1,4 @@
 pyside6
-opencv-python
 pymediainfo
 psutil
 gputil

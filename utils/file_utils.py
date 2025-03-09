@@ -12,7 +12,14 @@ def generate_thumbnail(filepath: str, thumb_width=120, thumb_height=68, last_fra
     ret, frame = cap.read()
     cap.release()
     if ret and frame is not None:
-        frame = cv2.resize(frame, (thumb_width, thumb_height), interpolation=cv2.INTER_AREA)
+        # Coba gunakan OpenCV CUDA untuk resize
+        try:
+            gpu_frame = cv2.cuda_GpuMat()
+            gpu_frame.upload(frame)
+            gpu_resized = cv2.cuda.resize(gpu_frame, (thumb_width, thumb_height))
+            frame = gpu_resized.download()
+        except Exception as e:
+            frame = cv2.resize(frame, (thumb_width, thumb_height), interpolation=cv2.INTER_AREA)
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         h, w, ch = rgb_frame.shape
         bytes_per_line = ch * w

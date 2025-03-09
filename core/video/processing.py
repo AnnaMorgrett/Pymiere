@@ -1,14 +1,13 @@
 import cv2
 import time
 import numpy as np
-import torch
 from PySide6.QtCore import QRunnable, QObject, Signal
 from PySide6.QtGui import QImage
 from core.logger import logger
 from core.video.motion import MotionDetector
+from core.video.metadata import get_video_metadata
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
-from utils.gpu_utils import gpu_mat_to_tensor
 
 class WorkerSignals(QObject):
     progress = Signal(int, float)      # Emit progress (persentase, FPS)
@@ -17,11 +16,10 @@ class WorkerSignals(QObject):
 
 class VideoProcessingWorker(QRunnable):
     """
-    Worker untuk memproses video menggunakan MotionDetector berbasis PyTorch.
+    Worker untuk memproses video menggunakan MotionDetector berbasis OpenCV.
     Fitur:
       - GPU decoding: jika tersedia, menggunakan cv2.cudacodec.createVideoReader().
-      - Mengonversi output GPU decoding langsung ke torch.Tensor menggunakan gpu_mat_to_tensor().
-      - Pinned memory, mixed precision, dan CUDA stream digunakan untuk memaksimalkan performa.
+      - Menggunakan fungsi CUDA untuk resize dan grayscale (untuk motion detection).
       - Fallback ke CPU decoding jika GPU decoding tidak tersedia.
     """
     def __init__(self, video_path: str, worker_index: int) -> None:
@@ -30,8 +28,7 @@ class VideoProcessingWorker(QRunnable):
         self.worker_index = worker_index
         self.stop_flag = False
         self.signals = WorkerSignals()
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.detector = MotionDetector(device=self.device)
+        self.detector = MotionDetector()
 
     def run(self) -> None:
         logger.info(f"Starting processing for video: {self.video_path}")
@@ -45,7 +42,6 @@ class VideoProcessingWorker(QRunnable):
                 logger.warning("GPU decoding not available, falling back to CPU decoding.")
                 cap = cv2.VideoCapture(self.video_path)
 
-            # Dapatkan total frame menggunakan metadata
             cap_meta = cv2.VideoCapture(self.video_path)
             total_frames = int(cap_meta.get(cv2.CAP_PROP_FRAME_COUNT))
             cap_meta.release()
@@ -56,11 +52,8 @@ class VideoProcessingWorker(QRunnable):
             if use_gpu_decode:
                 ret, gpu_frame = gpu_reader.nextFrame()
                 if ret:
-                    # Konversi GpuMat langsung ke tensor di GPU
-                    frame_tensor = gpu_mat_to_tensor(gpu_frame)
-                    self.detector.initialize(frame_tensor)
-                    # Untuk preview, kita bisa mengonversi tensor ke numpy (jika diperlukan)
-                    frame = frame_tensor.cpu().numpy().astype(np.uint8)
+                    frame = gpu_frame.download()
+                    self.detector.initialize(frame)
                 else:
                     logger.error("Failed to read first frame using GPU decoding.")
                     return
@@ -74,7 +67,6 @@ class VideoProcessingWorker(QRunnable):
 
             start_time = time.time()
             processed_frames = 0
-            cuda_stream = torch.cuda.Stream() if self.device.type == 'cuda' else None
 
             while ret:
                 if self.stop_flag:
@@ -84,10 +76,7 @@ class VideoProcessingWorker(QRunnable):
                 if use_gpu_decode:
                     ret, gpu_frame = gpu_reader.nextFrame()
                     if ret:
-                        # Konversi langsung ke tensor di GPU
-                        frame_tensor = gpu_mat_to_tensor(gpu_frame)
-                        # Untuk preview, kita konversi ke numpy
-                        frame = frame_tensor.cpu().numpy().astype(np.uint8)
+                        frame = gpu_frame.download()
                     else:
                         break
                 else:
@@ -95,19 +84,9 @@ class VideoProcessingWorker(QRunnable):
                     if not ret:
                         break
 
-                if cuda_stream:
-                    with torch.cuda.stream(cuda_stream):
-                        if use_gpu_decode:
-                            dx, dy = self.detector.process_frame(frame_tensor)
-                        else:
-                            dx, dy = self.detector.process_frame(frame)
-                else:
-                    if use_gpu_decode:
-                        dx, dy = self.detector.process_frame(frame_tensor)
-                    else:
-                        dx, dy = self.detector.process_frame(frame)
+                dx, dy = self.detector.process_frame(frame)
 
-                # Simpan data motion; di sini buffer_data diset per frame
+                # Simpan data motion per frame
                 buffer_data = [(frame_idx, dx, dy)]
                 
                 qimg = convert_frame_to_qimage(frame)
