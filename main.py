@@ -6,7 +6,7 @@ from requirements_installer import install_missing_packages
 # ==========================
 # Flag Global
 # ==========================
-DEBUG_MODE = False          # True: akan menampilkan logging level DEBUG, False: menampilkan WARNING ke atas
+DEBUG_MODE = True          # True: akan menampilkan logging level DEBUG, False: menampilkan WARNING ke atas
 LIVE_THUMBNAIL = False     # True: menampilkan live thumbnail, False: mematikan live thumbnail
 
 def set_logging_level(debug_mode):
