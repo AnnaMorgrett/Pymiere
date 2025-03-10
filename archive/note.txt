@@ -1,0 +1,1 @@
+sepertinya fitur threading lebih baik 1 video menangani beberapa proses supaya gak nunggu lama proses antara cpu vga vram dan ram
