@@ -2,8 +2,6 @@ import cv2
 import time
 import threading
 import queue
-import numpy as np
-import cupy as cp
 from PySide6.QtGui import QImage
 from PySide6.QtCore import QBuffer, QIODevice
 from core.logger import logger

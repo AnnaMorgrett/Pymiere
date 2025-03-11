@@ -1,6 +1,4 @@
-#!/usr/bin/env python3
 import os
-import sys
 import pathspec  # Pastikan sudah menginstall: pip install pathspec
 
 def load_gitignore_spec(root_dir):

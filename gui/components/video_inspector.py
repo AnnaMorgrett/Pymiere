@@ -3,8 +3,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QUrl, Slot
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
-from gui.responsive_video_container import ResponsiveVideoContainer
-from gui.overlay import OverlayWidget
+from gui.components.responsive_video_container import ResponsiveVideoContainer
+from gui.components.overlay import OverlayWidget
 from core.logger import logger
 from utils.motion_file_manager import load_motion_data
 from utils.file_utils import generate_thumbnail

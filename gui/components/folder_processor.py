@@ -1,6 +1,4 @@
 import os
-import cv2
-import psutil
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QListWidget,
     QListWidgetItem, QMessageBox, QFileDialog, QSizePolicy, QLabel, QProgressBar
@@ -12,7 +10,7 @@ from core.logger import logger
 from utils.file_utils import generate_thumbnail, frames_to_hhmmss
 from core.video.processing_pipeline_mp import run_pipeline_process
 from multiprocessing import Process, Queue
-from gui.video_list_item_widget import VideoListItemWidget
+from gui.components.video_list_item_widget import VideoListItemWidget
 from PySide6.QtCore import QBuffer, QIODevice, QByteArray
 
 def bytes_to_qimage(img_bytes: bytes) -> QImage:

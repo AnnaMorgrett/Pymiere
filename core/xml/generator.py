@@ -1,5 +1,4 @@
 import os
-import urllib.parse
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 from core.logger import logger

@@ -1,8 +1,6 @@
-#!/usr/bin/env python3
 import sys
 import os
 from requirements_installer import install_missing_packages
-
 # Pastikan paket-paket dari requirements.txt sudah ter-install
 install_missing_packages()
 
@@ -11,8 +9,7 @@ from core.logger import logger
 logger.setLevel(logging.WARNING)  # Set level agar log DEBUG tidak membanjiri terminal
 
 from PySide6.QtWidgets import QApplication
-from gui.main_window import MainWindow
-
+from gui.windows.explorer import ExplorerWindow
 def main():
     app = QApplication(sys.argv)
     
@@ -22,7 +19,7 @@ def main():
         with open(style_path, "r", encoding="utf-8") as f:
             app.setStyleSheet(f.read())
     
-    main_win = MainWindow()
+    main_win = ExplorerWindow()
     main_win.show()
     logger.info("Application started.")
     exit_code = app.exec()
