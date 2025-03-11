@@ -9,20 +9,20 @@ from core.metadata import get_media_metadata
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
 
-# Batas buffer live thumbnail di VRAM (misalnya, 512 MB)
+# Live thumbnail buffer threshold in VRAM (e.g., 512 MB)
 LIVE_BUFFER_THRESHOLD = 512 * 1024 * 1024
 
 class WorkerSignals(QObject):
-    progress = Signal(int, float)      # Emit progress (persentase, FPS)
-    finished = Signal(object)          # Emit hasil akhir
-    frameReady = Signal(QImage)        # Emit QImage untuk live thumbnail
+    progress = Signal(int, float)      # Emit progress (percentage, FPS)
+    finished = Signal(object)          # Emit final result
+    frameReady = Signal(QImage)        # Emit QImage for live thumbnail
 
 class VideoProcessingWorker(QRunnable):
     """
-    Worker untuk memproses video menggunakan GPU decoding (cv2.cudacodec).
-    Motion detection dilakukan per frame di GPU.
-    Untuk live thumbnail, frame yang didekode disimpan di buffer GPU hingga
-    total ukurannya mencapai threshold, baru frame terakhir didownload untuk ditampilkan.
+    Worker for processing video using GPU decoding (cv2.cudacodec).
+    Motion detection is performed per frame on GPU.
+    For live thumbnail, decoded frames are buffered until the threshold is reached,
+    then the last frame is downloaded for display.
     """
     def __init__(self, video_path: str, worker_index: int, live_thumbnail=True) -> None:
         super().__init__()
@@ -32,22 +32,15 @@ class VideoProcessingWorker(QRunnable):
         self.stop_flag = False
         self.signals = WorkerSignals()
         self.detector = MotionDetector()
-        self.live_buffer = []      # Menyimpan objek cv2.cuda_GpuMat
+        self.live_buffer = []
         self.live_buffer_bytes = 0
 
     def _estimate_gpu_frame_bytes(self, gpu_frame):
-        """
-        Menggunakan metode size() untuk mendapatkan ukuran (width, height) dari gpu_frame.
-        Asumsikan output live thumbnail berupa grayscale float32 (4 byte per pixel).
-        """
-        width, height = gpu_frame.size()  # Mengembalikan tuple (width, height)
+        # Using gpu_frame.size() to get width and height; assume grayscale float32 (4 bytes per pixel)
+        width, height = gpu_frame.size()
         return width * height * 4
 
     def _update_live_thumbnail_buffer(self, gpu_frame):
-        """
-        Menyimpan gpu_frame ke buffer live. Jika total ukuran buffer mencapai atau melebihi threshold,
-        download frame terakhir dan kirim sinyal frameReady, lalu kosongkan buffer.
-        """
         frame_size = self._estimate_gpu_frame_bytes(gpu_frame)
         self.live_buffer.append(gpu_frame)
         self.live_buffer_bytes += frame_size
@@ -63,11 +56,9 @@ class VideoProcessingWorker(QRunnable):
     def run(self) -> None:
         logger.info(f"Starting processing for video: {self.video_path}")
         try:
-            # Selalu gunakan GPU decoding
             gpu_reader = cv2.cudacodec.createVideoReader(self.video_path)
-            logger.info("GPU decoding diaktifkan.")
+            logger.info("GPU decoding enabled.")
             
-            # Ambil metadata frame
             cap_meta = cv2.VideoCapture(self.video_path)
             total_frames = int(cap_meta.get(cv2.CAP_PROP_FRAME_COUNT))
             cap_meta.release()
@@ -77,7 +68,7 @@ class VideoProcessingWorker(QRunnable):
             frame_idx = 0
             ret, gpu_frame = gpu_reader.nextFrame()
             if not ret:
-                logger.error("Gagal membaca frame pertama dengan GPU decoding.")
+                logger.error("Failed to read first frame with GPU decoding.")
                 return
             frame = gpu_frame.download()
             self.detector.initialize(frame, frame_index=frame_idx)

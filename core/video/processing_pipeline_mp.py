@@ -12,12 +12,10 @@ from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
 from multiprocessing import Queue
 
-# Antrean lokal untuk thread dalam proses
 _local_decode_queue = queue.Queue(maxsize=10)
 _local_process_queue = queue.Queue(maxsize=10)
 
 def qimage_to_bytes(qimg: QImage) -> bytes:
-    """Encode QImage ke PNG bytes."""
     buf = QBuffer()
     buf.open(QIODevice.WriteOnly)
     qimg.save(buf, "PNG")
@@ -32,7 +30,7 @@ class DecodingThread(threading.Thread):
     def run(self):
         try:
             gpu_reader = cv2.cudacodec.createVideoReader(self.video_path)
-            logger.info("MP Pipeline: GPU decoding diaktifkan.")
+            logger.info("MP Pipeline: GPU decoding enabled.")
             while not self.stop_flag:
                 ret, gpu_frame = gpu_reader.nextFrame()
                 if not ret:
@@ -40,7 +38,7 @@ class DecodingThread(threading.Thread):
                     break
                 _local_decode_queue.put(gpu_frame)
         except Exception as e:
-            logger.exception(f"MP Pipeline: Error di decoding thread untuk {self.video_path}")
+            logger.exception(f"MP Pipeline: Error in decoding thread for {self.video_path}")
 
     def stop(self):
         self.stop_flag = True
@@ -80,8 +78,8 @@ class DisplayThread(threading.Thread):
         self.live_thumbnail = live_thumbnail
         self.video_path = video_path
         self.total_frames = total_frames
-        self.progress_queue = progress_queue  # multiprocessing.Queue untuk update ke proses utama
-        self.last_live_update = 0  # Waktu update live view terakhir
+        self.progress_queue = progress_queue  # multiprocessing.Queue for updates to main process
+        self.last_live_update = 0
         self.start_time = time.time()
         self.processed_frames = 0
         self.stop_flag = False
@@ -89,7 +87,7 @@ class DisplayThread(threading.Thread):
     def run(self):
         frame_index = 0
         buffer_data = []
-        update_interval = 5.0  # Live view update tiap 5 detik
+        update_interval = 5.0  # Update live view every 5 seconds
         while not self.stop_flag:
             item = _local_process_queue.get()
             if item is None:
@@ -107,7 +105,6 @@ class DisplayThread(threading.Thread):
             })
             frame_index += 1
 
-            # Update live thumbnail hanya setiap 5 detik
             current_time = time.time()
             if self.live_thumbnail and (current_time - self.last_live_update >= update_interval):
                 gpu_frame = cv2.cuda_GpuMat()
@@ -125,7 +122,6 @@ class DisplayThread(threading.Thread):
 
             _local_process_queue.task_done()
 
-        # Update live thumbnail terakhir
         if self.live_thumbnail:
             gpu_frame = cv2.cuda_GpuMat()
             gpu_frame.upload(frame)

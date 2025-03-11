@@ -17,23 +17,19 @@ from .marker import create_marker
 
 def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None) -> ET.Element:
     """
-    Membuat XML timeline dengan struktur persis sesuai format correct_media_markers.xml.
-    Data dinamis (nama file, path, durasi, frame rate, resolusi, dsb) diambil dari metadata.
+    Creates a timeline XML with the structure matching correct_media_markers.xml.
+    Dynamic data (file name, path, duration, frame rate, resolution, etc.) is taken from metadata.
     
-    Marker yang diberikan (parameter markers) harus berupa list per clip, 
-    yang kemudian akan dihitung posisi globalnya (ditambah offset clip) dan 
-    disisipkan sebagai anak langsung elemen <sequence> tepat sebelum tag </sequence>.
+    Provided markers (parameter markers) should be a list per clip;
+    their global positions are computed (by adding clip offset) and inserted as direct children of the <sequence> element.
     
-    Marker akan diurutkan berdasarkan nilai global (ascending).
+    Markers are sorted in ascending order.
     """
     logger.debug("Creating timeline XML")
     total_duration = sum(get_frame_count(meta) for meta in metadata_list)
     ref_rate = get_frame_rate(metadata_list[0])
 
-    # Buat root <xmeml>
     xmeml = ET.Element("xmeml", version="4")
-
-    # Buat elemen <sequence> dengan atribut-atribut statis
     sequence = ET.SubElement(xmeml, "sequence", {
         "id": "sequence-1",
         "TL.SQAudioVisibleBase": "0",
@@ -65,20 +61,17 @@ def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None)
     rate_elem = ET.SubElement(sequence, "rate")
     ET.SubElement(rate_elem, "timebase").text = str(int(ref_rate))
     ET.SubElement(rate_elem, "ntsc").text = "FALSE"
-    # Nama sequence diambil dari nama file terakhir tanpa ekstensi
     ET.SubElement(sequence, "name").text = os.path.splitext(get_filename(video_files[-1]))[0]
 
     media_elem = ET.SubElement(sequence, "media")
     video_elem = ET.SubElement(media_elem, "video")
 
-    # Format video dan sample characteristics
     format_elem = ET.SubElement(video_elem, "format")
     sample_char = ET.SubElement(format_elem, "samplecharacteristics")
     rate_elem2 = ET.SubElement(sample_char, "rate")
     ET.SubElement(rate_elem2, "timebase").text = str(int(ref_rate))
     ET.SubElement(rate_elem2, "ntsc").text = "FALSE"
 
-    # Elemen codec statis
     codec_elem = ET.SubElement(sample_char, "codec")
     ET.SubElement(codec_elem, "name").text = "Apple ProRes 422"
     appspecificdata = ET.SubElement(codec_elem, "appspecificdata")
@@ -110,7 +103,6 @@ def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None)
         "MZ.TrackTargeted": "1"
     })
 
-    # Lookup dictionary untuk nilai pproTicksOut dan timecode
     ppro_ticks = {
         "17 Jineman Sarkoro.mp4": "244962869760000",
         "21 Gending Dolanan.mp4": "247665600000000",
@@ -124,8 +116,7 @@ def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None)
         "42 Sungkem Pangabekten.mp4": {"string": "00:44:22:13", "frame": "66563"}
     }
 
-    global_markers = []  # List untuk menyimpan tuple (global_marker_time, marker_element)
-
+    global_markers = []
     timeline_offset = 0
     for i, video_file in enumerate(video_files):
         meta = metadata_list[i]
@@ -185,30 +176,23 @@ def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None)
         ET.SubElement(audio_samplechar, "samplerate").text = "44100"
         ET.SubElement(audio_media, "channelcount").text = str(get_channels(meta))
 
-        # Jika markers disediakan untuk clip i, hitung posisi global marker dan simpan
         if markers and isinstance(markers, list) and i < len(markers):
             marker_data = markers[i] if isinstance(markers[i], (list, tuple)) else [markers[i]]
             for marker_time in marker_data:
-                # Global marker time adalah offset clip + marker time relatif clip
                 global_marker_time = timeline_offset + marker_time
                 marker_elem = create_marker(marker_time=global_marker_time)
                 global_markers.append((global_marker_time, marker_elem))
 
         timeline_offset += duration
+        metadata_list.append(meta)
 
-    # Urutkan global marker berdasarkan waktu (ascending)
     global_markers.sort(key=lambda x: x[0])
-    # Sisipkan marker sebagai anak langsung elemen <sequence> tepat sebelum </sequence>
     for _, marker in global_markers:
         sequence.append(marker)
 
     return xmeml
 
 def prettify(elem: ET.Element) -> str:
-    """
-    Mengembalikan string XML yang diformat dengan indentasi,
-    serta menambahkan header XML dan DOCTYPE.
-    """
     rough_string = ET.tostring(elem, "utf-8")
     reparsed = minidom.parseString(rough_string)
     pretty_xml = reparsed.toprettyxml(indent="    ", encoding="UTF-8").decode("UTF-8")

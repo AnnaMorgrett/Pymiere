@@ -7,7 +7,7 @@ def get_media_metadata(filepath: str) -> dict:
     video_track = None
     audio_track = None
 
-    # Cari track video dan audio
+    # Search for video and audio tracks.
     for track in media_info.tracks:
         if track.track_type == "Video" and video_track is None:
             video_track = track
@@ -41,7 +41,6 @@ def get_media_metadata(filepath: str) -> dict:
         logger.warning(f"No audio track found in {filepath}")
         raise Exception("No audio track found in " + filepath)
 
-    # Cek atribut channels; jika tidak ada, coba channel_s
     channels = None
     if hasattr(audio_track, 'channels') and audio_track.channels:
         channels = int(audio_track.channels)

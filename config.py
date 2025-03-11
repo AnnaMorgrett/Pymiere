@@ -1,5 +1,4 @@
-# config.py
-# File konfigurasi global (opsional)
-
-# Ubah nilai ENABLE_LOGGING menjadi True untuk mengaktifkan logging, False untuk mematikannya.
+# File: config.py
+# Global configuration file (optional)
+# Set ENABLE_LOGGING to True to enable logging, False to disable.
 ENABLE_LOGGING = False

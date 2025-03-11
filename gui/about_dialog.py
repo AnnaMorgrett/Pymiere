@@ -9,7 +9,7 @@ def create_about_dialog(parent=None) -> QDialog:
     layout = QVBoxLayout(dialog)
     about_text = (
         "<h2>Premiere Marker Generator</h2>"
-        "<p>This application uses LGPL libraries like pymediainfo, OpenCV, PySide6, etc.</p>"
+        "<p>This application uses LGPL libraries such as pymediainfo, OpenCV, PySide6, etc.</p>"
     )
     text_edit = QTextEdit()
     text_edit.setReadOnly(True)

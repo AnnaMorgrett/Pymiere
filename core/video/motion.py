@@ -17,13 +17,13 @@ def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
     try:
         if len(frame.shape) < 3 or frame.shape[2] == 1:
             if not CPU_USED_ONCE:
-                logger.debug("Motion: CPU digunakan untuk frame grayscale (pertama kali).")
+                logger.debug("Motion: Using CPU for grayscale conversion (first time).")
                 CPU_USED_ONCE = True
             result = cp.asarray(frame.astype('float32'))
         else:
             conversion_flag = cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
             if not GPU_USED_ONCE:
-                logger.debug("Motion: GPU digunakan untuk konversi grayscale (pertama kali).")
+                logger.debug("Motion: Using GPU for grayscale conversion (first time).")
                 GPU_USED_ONCE = True
             gpu_frame = cv2.cuda_GpuMat()
             gpu_frame.upload(frame)
@@ -31,7 +31,7 @@ def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
             gray_np = gpu_gray.download().astype('float32')
             result = cp.asarray(gray_np)
     except Exception as e:
-        logger.warning("Motion: GPU grayscale gagal, fallback ke CPU.", exc_info=e)
+        logger.warning("Motion: GPU grayscale failed, falling back to CPU.", exc_info=e)
         if len(frame.shape) < 3 or frame.shape[2] == 1:
             gray = frame.astype('float32')
         else:
@@ -63,7 +63,7 @@ class MotionDetector:
 
     def initialize(self, frame, frame_index=None) -> None:
         key = f"frame_{frame_index}" if frame_index is not None else None
-        logger.debug("MotionDetector: Inisialisasi frame pertama.")
+        logger.debug("MotionDetector: Initializing first frame.")
         self.prev_gray = to_grayscale_cuda(frame, cache_key=key)
 
     def process_frame(self, frame, frame_index=None) -> tuple:
@@ -71,5 +71,4 @@ class MotionDetector:
         current_gray = to_grayscale_cuda(frame, cache_key=key)
         dx, dy = phase_correlate_gpu(self.prev_gray, current_gray)
         self.prev_gray = current_gray
-        # logger.debug(f"MotionDetector: Motion detected (dx: {dx}, dy: {dy}).")  # Spam dihapus
         return float(dx), float(dy)

@@ -4,7 +4,7 @@ from PySide6.QtCore import Qt
 
 class VideoListItemWidget(QWidget):
     """
-    Widget custom untuk menampilkan thumbnail, informasi, dan progress pada playlist.
+    Custom widget to display a thumbnail, video info, and progress for each video.
     """
     def __init__(self, thumbnail: QPixmap, text: str, parent=None):
         super().__init__(parent)

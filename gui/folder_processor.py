@@ -16,7 +16,7 @@ from gui.video_list_item_widget import VideoListItemWidget
 from PySide6.QtCore import QBuffer, QIODevice, QByteArray
 
 def bytes_to_qimage(img_bytes: bytes) -> QImage:
-    """Decode PNG bytes ke QImage."""
+    from PySide6.QtCore import QByteArray, QBuffer, QIODevice
     ba = QByteArray(img_bytes)
     buf = QBuffer(ba)
     buf.open(QIODevice.ReadOnly)
@@ -85,7 +85,7 @@ class FolderProcessorWidget(QWidget):
         self.progress_updates = {}
 
         self.poll_timer = QTimer(self)
-        self.poll_timer.setInterval(500)  # poll setiap 500ms
+        self.poll_timer.setInterval(500)  # Poll every 500ms.
         self.poll_timer.timeout.connect(self.poll_updates)
         self.poll_timer.start()
 

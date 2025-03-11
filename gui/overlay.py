@@ -4,7 +4,7 @@ from PySide6.QtGui import QPainter, QPen, QColor
 
 class OverlayWidget(QWidget):
     """
-    Widget transparan untuk menggambar overlay (misalnya, panah motion) di atas video.
+    Transparent widget to draw overlays (e.g., motion arrows) on top of video.
     """
     def __init__(self, parent=None):
         super().__init__(parent)

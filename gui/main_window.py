@@ -69,7 +69,6 @@ class MainWindow(QWidget):
         self.inspectorPage.setLayout(inspectorLayout)
         self.stack.addWidget(self.inspectorPage)
 
-        # Pastikan halaman default adalah folderProcessor
         self.stack.setCurrentWidget(self.folderProcessor)
 
         self.processedVideos = {}
