@@ -1,7 +1,6 @@
 import sys
 import os
 from requirements_installer import install_missing_packages
-# Pastikan paket-paket dari requirements.txt sudah ter-install
 install_missing_packages()
 
 import logging
