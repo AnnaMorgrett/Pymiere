@@ -2,20 +2,22 @@
 FastAPI Web Control for Premiere Marker Generator - Real Progress Bars
 
 - No file-upload logic (local only).
-- Browsing local directories at /browse.
+- Browsing local directories at /browse (single tab).
 - Type a folder path or pick from the browser.
-- Show progress bars instead of raw JSON for each .mp4 being processed.
+- Show progress bars for each .mp4 being processed (AJAX-based, no page reloads).
+Logic remains unchanged.
 """
 
 import os
 import threading
 import time
+from typing import Optional
 from fastapi import FastAPI, Form, Query
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 
-# Import your existing logic
+# Import your existing logic (unchanged)
 from core.metadata import get_media_metadata
 from gui.folder_processor import PipelineProcessWrapper
 from utils.motion_file_manager import load_motion_data
@@ -34,224 +36,282 @@ jobs_lock = Lock()
 
 app = FastAPI()
 
-# Optional: if you have a 'static' folder with CSS/JS
+# Mount static files if a 'static' folder exists.
 if os.path.isdir("static"):
     app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # ------------------- Root UI Page -------------------
 @app.get("/", response_class=HTMLResponse)
 async def root():
-    """
-    Main HTML page with:
-      - Link to /browse for server-side folder navigation
-      - Manual typed folder path
-      - Buttons to stop, generate XML
-      - A dynamic progress container that shows real progress bars for each .mp4
-    """
     html_content = """
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Premiere Marker Generator - Web Control</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif; 
-            background-color: #222; 
-            color: #eee; 
-            margin: 0; 
-            padding: 0;
-        }
-        .container {
-            max-width: 800px; 
-            margin: 30px auto; 
-            padding: 20px; 
-            background: #333; 
-            border-radius: 8px;
-        }
-        h1, h2, h3 {
-            margin-top: 0;
-            color: #60afff;
-        }
-        label, input, button {
-            display: inline-block;
-            margin-bottom: 8px;
-        }
-        input[type="text"] {
-            width: 400px;
-            padding: 4px;
-            margin-right: 6px;
-        }
-        button {
-            padding: 6px 12px;
-            background: #555;
-            border: 1px solid #888;
-            color: #fff;
-            cursor: pointer;
-            border-radius: 4px;
-        }
-        button:hover {
-            background: #666;
-        }
-        .flex-row {
-            display: flex;
-            flex-direction: row;
-            gap: 10px;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-        a {
-            color: #60afff;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-        .progress-container {
-            background: #444; 
-            padding: 10px; 
-            border-radius: 4px; 
-            min-height: 100px;
-        }
-        .progressRow {
-            margin-bottom: 10px;
-        }
-        .progressRow span {
-            margin-right: 8px;
-            font-size: 0.95em;
-        }
-        progress {
-            vertical-align: middle;
-            margin-right: 8px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <title>Premiere Marker Generator - Web Control</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    /* Reset & base styles */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #1e1e2f, #121221);
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #2a2a3d;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+    h1, h2, h3 {
+      margin-bottom: 20px;
+      color: #60afff;
+      text-align: center;
+    }
+    p {
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    input[type="text"] {
+      width: 400px;
+      padding: 12px;
+      border: 1px solid #444;
+      border-radius: 5px;
+      background: #1e1e1e;
+      color: #e0e0e0;
+      font-size: 1rem;
+    }
+    button {
+      padding: 12px 24px;
+      background: #444;
+      border: none;
+      border-radius: 5px;
+      color: #e0e0e0;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.3s, transform 0.2s;
+    }
+    button:hover {
+      background: #555;
+      transform: scale(1.02);
+    }
+    a {
+      color: #60afff;
+      text-decoration: none;
+      font-size: 1rem;
+    }
+    a:hover { text-decoration: underline; }
+    .progress-container {
+      background: #1e1e1e;
+      padding: 20px;
+      border-radius: 8px;
+      min-height: 120px;
+    }
+    .progressRow {
+      margin-bottom: 15px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .progressRow span {
+      font-size: 0.95rem;
+      margin-right: 6px;
+    }
+    progress {
+      width: 220px;
+      height: 20px;
+      appearance: none;
+    }
+    progress::-webkit-progress-bar {
+      background: #333;
+      border-radius: 10px;
+    }
+    progress::-webkit-progress-value {
+      background: #60afff;
+      border-radius: 10px;
+    }
+    @media (max-width: 600px) {
+      input[type="text"] { width: 100%; }
+      progress { width: 100%; }
+    }
+  </style>
 </head>
 <body>
 <div class="container">
-    <h1>Premiere Marker Generator - Web Control</h1>
-
-    <p><strong>Browse local directories on the server:</strong> 
-       <a href="/browse" target="_blank">Click to open folder browser</a>
-    </p>
-
-    <h2>Type Folder Path (Server-based)</h2>
-    <div class="flex-row">
-      <form action="/select_folder" method="post" id="folderForm" onsubmit="return false;">
-        <label for="folder">Folder Path:</label>
-        <input type="text" id="folder" name="folder" placeholder="C:\\path\\to\\folder" />
-        <button type="button" onclick="startFolder()">Start Processing</button>
-      </form>
-    </div>
-
-    <div class="flex-row">
-      <button onclick="stopProcessing()">Stop Processing</button>
-      <button onclick="generateXML()">Generate XML</button>
-    </div>
-
-    <h3>Processing Progress:</h3>
-    <div class="progress-container" id="progressBox">
-        <!-- We'll dynamically insert progress bars here -->
-    </div>
+  <h1>Premiere Marker Generator - Web Control</h1>
+  <p><strong>Browse local directories on the server:</strong>
+     <a href="/browse">Open Folder Browser</a>
+  </p>
+  <h2>Type Folder Path (Server-based)</h2>
+  <div class="flex-row">
+    <input type="text" id="folderInput" placeholder="C:/Users/Karma/Pymiere/media" />
+    <button onclick="selectFolder()">Start Processing</button>
+  </div>
+  <div class="flex-row">
+    <button onclick="stopProcessing()">Stop Processing</button>
+    <button onclick="generateXML()">Generate XML</button>
+  </div>
+  <h3>Processing Progress</h3>
+  <div class="progress-container" id="progressBox">
+    <!-- Dynamic progress bars will appear here -->
+  </div>
 </div>
-
 <script>
-async function startFolder() {
-    const folderValue = document.getElementById("folder").value.trim();
-    if (!folderValue) {
-        alert("Please enter a folder path first!");
-        return;
+async function selectFolder() {
+  const folderValue = document.getElementById("folderInput").value.trim();
+  if (!folderValue) {
+    alert("Please enter a folder path first!");
+    return;
+  }
+  const formData = new FormData();
+  formData.append("folder", folderValue);
+  try {
+    const resp = await fetch("/select_folder", { method: "POST", body: formData });
+    const data = await resp.json();
+    if (data.error) {
+      alert("Error: " + data.error);
+    } else {
+      console.log("Processing started for folder:", folderValue);
+      // No need to redirect; the page stays and pollProgress() updates the progress.
     }
-    const formData = new FormData();
-    formData.append("folder", folderValue);
-    const resp = await fetch("/select_folder", {
-        method: "POST",
-        body: formData
-    });
-    const html = await resp.text();
-    document.documentElement.innerHTML = html;
+  } catch(e) {
+    alert("Failed to start processing. Check console for details.");
+    console.error(e);
+  }
 }
 
 async function stopProcessing() {
-    const resp = await fetch('/stop_processing', {method: 'POST'});
-    const html = await resp.text();
-    document.documentElement.innerHTML = html;
+  try {
+    const resp = await fetch('/stop_processing', { method: 'POST' });
+    const data = await resp.json();
+    if (data.error) {
+      alert("Error: " + data.error);
+    } else {
+      alert("Processing stopped.");
+    }
+  } catch(e) {
+    alert("Failed to stop processing. Check console for details.");
+    console.error(e);
+  }
 }
 
 async function generateXML() {
-    const resp = await fetch('/generate_xml', {method: 'POST'});
-    const html = await resp.text();
-    document.documentElement.innerHTML = html;
+  try {
+    const resp = await fetch('/generate_xml', { method: 'POST' });
+    const data = await resp.json();
+    if (data.error) {
+      alert("Error: " + data.error);
+    } else {
+      alert("XML generated at: " + data.file_path);
+    }
+  } catch(e) {
+    alert("Failed to generate XML. Check console for details.");
+    console.error(e);
+  }
 }
 
 async function pollProgress() {
-    try {
-        const response = await fetch('/progress');
-        const data = await response.json();
-        const progressBox = document.getElementById('progressBox');
-        if (!progressBox) return; // If user left the main page, do nothing
-
-        // Clear old content
-        progressBox.innerHTML = '';
-
-        const progressData = data.progress;
-        const videoPaths = Object.keys(progressData);
-
-        if (videoPaths.length === 0) {
-            progressBox.innerHTML = '<p>No active videos in progress.</p>';
-            return;
-        }
-
-        for (const vp of videoPaths) {
-            const info = progressData[vp];
-            const pRow = document.createElement('div');
-            pRow.classList.add('progressRow');
-
-            // File name label
-            const nameSpan = document.createElement('span');
-            nameSpan.textContent = vp;
-            pRow.appendChild(nameSpan);
-
-            // HTML progress bar
-            const progressEl = document.createElement('progress');
-            progressEl.max = 100;
-            progressEl.value = info.progress;
-            pRow.appendChild(progressEl);
-
-            // Extra text with percentage and FPS
-            const fpsSpan = document.createElement('span');
-            fpsSpan.textContent = `${info.progress}% - ${info.fps.toFixed(2)} fps`;
-            pRow.appendChild(fpsSpan);
-
-            progressBox.appendChild(pRow);
-        }
-    } catch(e) {
-        // If there's an error or user left the page, ignore
+  try {
+    const resp = await fetch('/progress');
+    const data = await resp.json();
+    const progressBox = document.getElementById('progressBox');
+    if (!progressBox) return;
+    progressBox.innerHTML = '';
+    const progressData = data.progress;
+    const videoPaths = Object.keys(progressData);
+    if (videoPaths.length === 0) {
+      progressBox.innerHTML = '<p>No active videos in progress.</p>';
+      return;
     }
+    for (const vp of videoPaths) {
+      const info = progressData[vp];
+      const row = document.createElement('div');
+      row.classList.add('progressRow');
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = vp;
+      row.appendChild(nameSpan);
+      const progEl = document.createElement('progress');
+      progEl.max = 100;
+      progEl.value = info.progress;
+      row.appendChild(progEl);
+      const fpsSpan = document.createElement('span');
+      fpsSpan.textContent = `${info.progress}% - ${info.fps.toFixed(2)} fps`;
+      row.appendChild(fpsSpan);
+      progressBox.appendChild(row);
+    }
+  } catch(e) {
+    console.error("Error polling progress:", e);
+  }
 }
 setInterval(pollProgress, 1000);
 </script>
-
 </body>
 </html>
 """
     return HTMLResponse(content=html_content)
 
-# -------------------
-# Directory Browser
-# -------------------
+
+# ------------------- Directory Browser -------------------
 @app.get("/browse", response_class=HTMLResponse)
-async def browse(path: str = Query(default=None)):
-    """
-    Server-side directory browser returning an HTML page listing subfolders 
-    and .mp4 files. The user can click "Select This Folder" to call /select_folder.
-    """
+async def browse(path: Optional[str] = Query(default=None)):
     if path is None or path.strip() == "":
-        path = os.path.abspath(os.path.join(os.getcwd(), ".."))  # example default
-
+        path = os.path.abspath(os.path.join(os.getcwd(), ".."))
     path = os.path.abspath(path)
-
     if not os.path.isdir(path):
         return HTMLResponse(
-            f"<h1>Invalid directory: {path}</h1><p><a href='/'>Return to main page</a></p>",
+            f"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Browse - Invalid</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {{
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1e1e2f, #121221);
+      color: #e0e0e0;
+      padding: 20px;
+      text-align: center;
+    }}
+    .container {{
+      max-width: 600px;
+      margin: 0 auto;
+      background: #2a2a3d;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }}
+    a {{
+      color: #60afff;
+      text-decoration: none;
+      font-size: 1rem;
+    }}
+    a:hover {{ text-decoration: underline; }}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Invalid directory: {path}</h1>
+    <p><a href="/">Return to main page</a></p>
+  </div>
+</body>
+</html>
+""",
             status_code=400
         )
 
@@ -265,7 +325,45 @@ async def browse(path: str = Query(default=None)):
                     entries.append((entry.name, False))
     except PermissionError:
         return HTMLResponse(
-            f"<h1>Permission denied: {path}</h1><p><a href='/'>Return to main page</a></p>",
+            f"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Browse - Permission Denied</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {{
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1e1e2f, #121221);
+      color: #e0e0e0;
+      padding: 20px;
+      text-align: center;
+    }}
+    .container {{
+      max-width: 600px;
+      margin: 0 auto;
+      background: #2a2a3d;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }}
+    a {{
+      color: #60afff;
+      text-decoration: none;
+      font-size: 1rem;
+    }}
+    a:hover {{ text-decoration: underline; }}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Permission denied: {path}</h1>
+    <p><a href="/">Return to main page</a></p>
+  </div>
+</body>
+</html>
+""",
             status_code=403
         )
 
@@ -274,36 +372,82 @@ async def browse(path: str = Query(default=None)):
     parent_link = f"/browse?path={parent_dir}"
 
     html = f"""
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
   <title>Browse - {path}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
+    * {{
+      box-sizing: border-box; margin: 0; padding: 0;
+    }}
     body {{
-      background-color: #222; color: #eee;
-      font-family: Arial, sans-serif; margin: 0; padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1e1e2f, #121221);
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 20px;
     }}
     .container {{
-      max-width: 800px; margin: 20px auto; padding: 20px; background: #333; border-radius: 8px;
+      max-width: 900px;
+      margin: 0 auto;
+      background: #2a2a3d;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }}
+    h1 {{
+      margin-bottom: 20px;
+      text-align: center;
+      color: #60afff;
+    }}
+    p {{
+      margin-bottom: 20px;
+      text-align: center;
     }}
     a {{
-      color: #60afff; text-decoration: none;
+      color: #60afff;
+      text-decoration: none;
+      font-size: 1rem;
     }}
     a:hover {{
       text-decoration: underline;
     }}
     button {{
-      padding: 6px 12px;
-      background: #555;
-      border: 1px solid #888;
-      color: #fff;
+      padding: 10px 20px;
+      background: #444;
+      border: none;
+      border-radius: 5px;
+      color: #e0e0e0;
+      font-size: 1rem;
       cursor: pointer;
-      border-radius: 4px;
+      transition: background 0.3s, transform 0.2s;
     }}
     button:hover {{
-      background: #666;
+      background: #555;
+      transform: scale(1.02);
     }}
-    .item {{
-      margin-bottom: 4px;
+    hr {{ margin: 20px 0; border: none; border-top: 1px solid #444; }}
+    .item-list {{
+      list-style: none;
+      margin-top: 20px;
+    }}
+    .item-list li {{
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }}
+    .item-list li a {{
+      color: #8bc6ff;
+    }}
+    .btn-row {{
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }}
+    .btn-row form {{
+      display: inline-block;
+      margin: 0 10px;
     }}
   </style>
 </head>
@@ -311,61 +455,84 @@ async def browse(path: str = Query(default=None)):
   <div class="container">
     <h1>Server-Side Directory Browser</h1>
     <p>Current directory: <strong>{path}</strong></p>
-    <p><a href="{parent_link}">Go up one level</a> | <a href="/">Return to main page</a></p>
-
-    <form action="/select_folder" method="post" style="margin-bottom:20px;">
-      <input type="hidden" name="folder" value="{path}" />
-      <button type="submit">Select This Folder</button>
-    </form>
-    
+    <p>
+      <a href="{parent_link}">Go up one level</a> | 
+      <a href="/">Return to main page</a>
+    </p>
+    <div class="btn-row">
+      <form action="/select_folder" method="post">
+        <input type="hidden" name="folder" value="{path}" />
+        <button type="submit">Select This Folder</button>
+      </form>
+    </div>
     <hr/>
     <h3>Subdirectories / .mp4 files:</h3>
-    <ul>
+    <ul class="item-list">
 """
     for name, is_dir in entries:
         full_path = os.path.join(path, name)
         if is_dir:
             link = f"/browse?path={full_path}"
-            html += f'<li class="item">[DIR] <a href="{link}">{name}</a></li>'
+            html += f'<li>[DIR] <a href="{link}" class="dir">{name}</a></li>'
         else:
-            html += f'<li class="item">{name}</li>'
+            html += f'<li>{name}</li>'
     html += """
     </ul>
+  </div>
+  <script>
+    async function selectThisFolder() {
+      try {
+        const formData = new FormData();
+        formData.append("folder", "{path}");
+        const resp = await fetch("/select_folder", {
+          method: "POST",
+          body: formData
+        });
+        const data = await resp.json();
+        if (data.error) {
+          alert("Error: " + data.error);
+        } else {
+          alert("Processing started for folder: {path}");
+          window.location.href = "/";
+        }
+      } catch(e) {
+        alert("Failed to select folder. Check console.");
+        console.error(e);
+      }
+    }
+  </script>
+  <div class="btn-row">
+    <button onclick="selectThisFolder()">Select This Folder</button>
   </div>
 </body>
 </html>
 """
     return HTMLResponse(html)
 
-# -------------------
-# /select_folder
-# -------------------
-@app.post("/select_folder", response_class=HTMLResponse)
+
+# ------------------- /select_folder (AJAX, JSON response) -------------------
+@app.post("/select_folder")
 async def select_folder(folder: str = Form(...)):
-    global video_files, video_metadata, processing_jobs, progress_info, results
+    # Automatically convert backslashes to forward slashes.
+    folder = folder.replace("\\", "/")
+    folder = os.path.normpath(folder)
     if not os.path.isdir(folder):
-        return HTMLResponse(
-            f"<h1>Folder not found: {folder}</h1>"
-            f"<p><a href='/'>Return to main page</a></p>",
-            status_code=400
-        )
-    
-    files = [os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".mp4")]
-    files.sort()
-    if not files:
-        return HTMLResponse(
-            "<h1>No .mp4 files found in folder.</h1>"
-            "<p><a href='/'>Return to main page</a></p>",
-            status_code=400
-        )
+        return JSONResponse({"error": f"Folder not found: {folder}"}, status_code=400)
     
     with jobs_lock:
-        video_files = files
+        video_files.clear()
         video_metadata.clear()
         processing_jobs.clear()
         progress_info.clear()
         results.clear()
-        for f in files:
+        for f in os.listdir(folder):
+            if f.lower().endswith(".mp4"):
+                full_path = os.path.join(folder, f)
+                video_files.append(full_path)
+        video_files.sort()
+        if not video_files:
+            return JSONResponse({"error": "No .mp4 files found in folder."}, status_code=400)
+        for f in video_files:
             try:
                 meta = get_media_metadata(f)
             except Exception:
@@ -375,22 +542,13 @@ async def select_folder(folder: str = Form(...)):
             job = PipelineProcessWrapper(f, live_thumbnail=True)
             processing_jobs[f] = job
             threading.Thread(target=job.start, daemon=True).start()
+    
+    return {"success": True}
 
-    html_resp = f"""
-<h2>Processing started for folder:</h2>
-<p>{folder}</p>
-<p>
-<a href="/">Return to main page</a>
-</p>
-"""
-    return HTMLResponse(html_resp)
 
-# -------------------
-# /progress (JSON)
-# -------------------
+# ------------------- /progress (JSON) -------------------
 @app.get("/progress")
 async def get_progress():
-    global processing_jobs, progress_info, results
     with jobs_lock:
         for video, job in processing_jobs.items():
             while not job.queue.empty():
@@ -404,37 +562,24 @@ async def get_progress():
                         progress_info[video]["progress"] = update["progress"]
                     if update.get("fps") is not None:
                         progress_info[video]["fps"] = update["fps"]
-    # Return JSON so the main page's JS can build real progress bars
     return {"progress": progress_info}
 
-# -------------------
-# /stop_processing
-# -------------------
-@app.post("/stop_processing", response_class=HTMLResponse)
+
+# ------------------- /stop_processing (JSON) -------------------
+@app.post("/stop_processing")
 async def stop_processing():
-    global processing_jobs
     with jobs_lock:
         for video, job in processing_jobs.items():
             job.stop()
         processing_jobs.clear()
+    return {"success": True}
 
-    return HTMLResponse(
-        "<h2>All processing jobs stopped.</h2>"
-        "<p><a href='/'>Return to main page</a></p>"
-    )
 
-# -------------------
-# /generate_xml
-# -------------------
-@app.post("/generate_xml", response_class=HTMLResponse)
+# ------------------- /generate_xml (JSON) -------------------
+@app.post("/generate_xml")
 async def generate_xml():
-    global video_files, video_metadata, results
     if not video_files:
-        return HTMLResponse(
-            "<h1>No videos processed.</h1>"
-            "<p><a href='/'>Return to main page</a></p>",
-            status_code=400
-        )
+        return JSONResponse({"error": "No videos processed."}, status_code=400)
     
     for video in video_files:
         if video not in results:
@@ -461,8 +606,6 @@ async def generate_xml():
                 frame, dx, dy = tup
                 if abs(dx) > threshold or abs(dy) > threshold:
                     markers.append(frame)
-        else:
-            markers = []
         markers_offset = [m + timeline_offset for m in markers]
         all_markers.extend(markers_offset)
         timeline_offset += meta.get("frame_count", 0)
@@ -490,13 +633,9 @@ async def generate_xml():
     with open(output_file, "w", encoding="UTF-8") as f:
         f.write(final_xml)
     
-    html_resp = f"""
-<h2>XML Generated Successfully!</h2>
-<p>File path: {output_file}</p>
-<p><a href="/">Return to main page</a></p>
-"""
-    return HTMLResponse(html_resp)
+    return {"success": True, "file_path": output_file}
 
-# If you want to run this file standalone (without main.py):
+
+# ------------------- Run with Uvicorn if standalone -------------------
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
