@@ -4,7 +4,6 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, QUrl, Slot
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from gui.components.responsive_video_container import ResponsiveVideoContainer
-from gui.components.overlay import OverlayWidget
 from core.logger import logger
 from utils.motion_file_manager import load_motion_data
 from utils.file_utils import generate_thumbnail
@@ -23,8 +22,7 @@ class VideoInspector(QWidget):
         self.container = ResponsiveVideoContainer(aspect_ratio=16/9, parent=self)
         self.player.setVideoOutput(self.container.video_widget)
 
-        self.overlay = OverlayWidget(parent=self.container.video_widget)
-        self.overlay.raise_()
+        # Fitur overlay dihapus, jadi tidak ada inisialisasi OverlayWidget
 
         self.thumbnailLabel = QLabel(self.container)
         self.thumbnailLabel.setAlignment(Qt.AlignCenter)
@@ -74,7 +72,7 @@ class VideoInspector(QWidget):
 
         self.player.setSource(QUrl.fromLocalFile(video_path))
         self.audio_output.setVolume(1.0)
-        self.overlay.clearOverlay()
+        # Tidak ada lagi pemanggilan overlay.clearOverlay()
         self.play_button.setText("Play")
         self.isPlaying = False
 
@@ -128,22 +126,13 @@ class VideoInspector(QWidget):
     def on_position_changed(self, position_ms: int):
         if not self.raw_data:
             self.motion_label.setText("Frame: -, dx: -, dy: -")
-            self.overlay.clearOverlay()
             return
 
         frame_rate = 25.0
         frame_index = int((position_ms / 1000.0) * frame_rate)
 
-        dx, dy = 0.0, 0.0
-        if frame_index in self.raw_data:
-            dx, dy = self.raw_data[frame_index]
-            if abs(dx) > self.threshold_value or abs(dy) > self.threshold_value:
-                self.overlay.updateOverlay(dx, dy)
-            else:
-                self.overlay.clearOverlay()
-        else:
-            self.overlay.clearOverlay()
-
+        # Ambil data motion, jika tidak ada, gunakan nilai default (0.0, 0.0)
+        dx, dy = self.raw_data.get(frame_index, (0.0, 0.0))
         self.motion_label.setText(f"Frame: {frame_index}, dx: {dx:.2f}, dy: {dy:.2f}")
 
     @Slot(int)

@@ -6,12 +6,20 @@ from core.xml.generator import create_timeline_xml, prettify
 from utils.motion_file_manager import load_motion_data
 from gui.components.video_list_item_widget import VideoListItemWidget
 from gui.components.responsive_video_container import ResponsiveVideoContainer
-from gui.components.overlay import OverlayWidget
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from PySide6.QtCore import QUrl
 from utils.file_utils import generate_thumbnail
 
-# Kelas VideoInspector – menangani pemutaran video dan overlay motion marker
+class TimelineWindow(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Timeline")
+        layout = QVBoxLayout(self)
+        # Tambahkan elemen GUI sesuai kebutuhan timeline
+        label = QLabel("Ini adalah tampilan Timeline")
+        layout.addWidget(label)
+        logger.info("TimelineWindow diinisialisasi.")
+
 class VideoInspector(QWidget):
     def __init__(self, live_thumbnail=True, parent=None) -> None:
         super().__init__(parent)
@@ -26,8 +34,6 @@ class VideoInspector(QWidget):
         self.container = ResponsiveVideoContainer(aspect_ratio=16/9, parent=self)
         self.player.setVideoOutput(self.container.video_widget)
 
-        self.overlay = OverlayWidget(parent=self.container.video_widget)
-        self.overlay.raise_()
 
         self.thumbnailLabel = QLabel(self.container)
         self.thumbnailLabel.setAlignment(Qt.AlignCenter)
@@ -76,7 +82,6 @@ class VideoInspector(QWidget):
 
         self.player.setSource(QUrl.fromLocalFile(video_path))
         self.audio_output.setVolume(1.0)
-        self.overlay.clearOverlay()
         self.play_button.setText("Play")
         self.isPlaying = False
 
@@ -130,22 +135,11 @@ class VideoInspector(QWidget):
     def on_position_changed(self, position_ms: int):
         if not self.raw_data:
             self.motion_label.setText("Frame: -, dx: -, dy: -")
-            self.overlay.clearOverlay()
             return
 
         frame_rate = 25.0
         frame_index = int((position_ms / 1000.0) * frame_rate)
-
-        dx, dy = 0.0, 0.0
-        if frame_index in self.raw_data:
-            dx, dy = self.raw_data[frame_index]
-            if abs(dx) > self.threshold_value or abs(dy) > self.threshold_value:
-                self.overlay.updateOverlay(dx, dy)
-            else:
-                self.overlay.clearOverlay()
-        else:
-            self.overlay.clearOverlay()
-
+        dx, dy = self.raw_data.get(frame_index, (0.0, 0.0))
         self.motion_label.setText(f"Frame: {frame_index}, dx: {dx:.2f}, dy: {dy:.2f}")
 
     @Slot(int)
