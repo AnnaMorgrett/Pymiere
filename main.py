@@ -5,7 +5,7 @@ install_missing_packages()
 
 import logging
 from core.logger import logger
-logger.setLevel(logging.WARNING)  # Set level agar log DEBUG tidak membanjiri terminal
+logger.setLevel(logging.WARNING)  
 
 from PySide6.QtWidgets import QApplication
 from gui.windows.explorer import ExplorerWindow
