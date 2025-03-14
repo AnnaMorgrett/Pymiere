@@ -1,9 +1,11 @@
 # utils/gpu_frame_cache.py
 
+
 class GPUFrameCache:
     def __init__(self, max_bytes=None):
         if max_bytes is None:
             from config import GPU_CACHE_MAX_BYTES
+
             max_bytes = GPU_CACHE_MAX_BYTES
         self.cache = {}
         self.order = []
