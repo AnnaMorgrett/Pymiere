@@ -103,8 +103,7 @@ class ExplorerWindow(QWidget):
                 duration_str = frames_to_hhmmss(meta["frame_count"], meta["frame_rate"])
                 display_text = f"{os.path.basename(f)} ({duration_str})"
 
-                thumb = generate_thumbnail(f, 120, 68, last_frame=False)
-                itemWidget = VideoListItemWidget(thumb, display_text)
+                itemWidget = VideoListItemWidget(display_text)
 
                 listItem = QListWidgetItem(self.listWidget)
                 listItem.setSizeHint(itemWidget.sizeHint())
