@@ -1,13 +1,16 @@
+# core/video/motion.py
+
 import cv2
 import cupy as cp
 from core.logger import logger
+from config import GPU_CACHE_MAX_BYTES  # Impor batas cache dari config
 from utils.gpu_frame_cache import GPUFrameCache
 
-frame_cache = GPUFrameCache(max_bytes=512 * 1024 * 1024)
+# Gunakan GPU_CACHE_MAX_BYTES dari config
+frame_cache = GPUFrameCache(max_bytes=GPU_CACHE_MAX_BYTES)
 
 GPU_USED_ONCE = False
 CPU_USED_ONCE = False
-
 
 def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
     global GPU_USED_ONCE, CPU_USED_ONCE
@@ -18,9 +21,7 @@ def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
     try:
         if len(frame.shape) < 3 or frame.shape[2] == 1:
             if not CPU_USED_ONCE:
-                logger.debug(
-                    "Motion: CPU digunakan untuk frame grayscale (pertama kali)."
-                )
+                logger.debug("Motion: CPU digunakan untuk frame grayscale (pertama kali).")
                 CPU_USED_ONCE = True
             result = cp.asarray(frame.astype("float32"))
         else:
@@ -28,9 +29,7 @@ def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
                 cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
             )
             if not GPU_USED_ONCE:
-                logger.debug(
-                    "Motion: GPU digunakan untuk konversi grayscale (pertama kali)."
-                )
+                logger.debug("Motion: GPU digunakan untuk konversi grayscale (pertama kali).")
                 GPU_USED_ONCE = True
             gpu_frame = cv2.cuda_GpuMat()
             gpu_frame.upload(frame)
@@ -51,7 +50,6 @@ def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
         frame_cache.add_frame(cache_key, result)
     return result
 
-
 def phase_correlate_gpu(A: cp.ndarray, B: cp.ndarray, eps=1e-8) -> tuple:
     F1 = cp.fft.fft2(A)
     F2 = cp.fft.fft2(B)
@@ -67,7 +65,6 @@ def phase_correlate_gpu(A: cp.ndarray, B: cp.ndarray, eps=1e-8) -> tuple:
     dy = peak_y - H if peak_y > H // 2 else peak_y
     return dx, dy
 
-
 class MotionDetector:
     def __init__(self) -> None:
         self.prev_gray = None
@@ -82,5 +79,4 @@ class MotionDetector:
         current_gray = to_grayscale_cuda(frame, cache_key=key)
         dx, dy = phase_correlate_gpu(self.prev_gray, current_gray)
         self.prev_gray = current_gray
-        # logger.debug(f"MotionDetector: Motion detected (dx: {dx}, dy: {dy}).")  # Spam dihapus
         return float(dx), float(dy)

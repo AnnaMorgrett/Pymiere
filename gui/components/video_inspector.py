@@ -184,6 +184,7 @@ class QMediaVideoInspector(QWidget):
                 self.thumbnailLabel.show()
 
 
+# Inspector menggunakan OpenCV
 class OpenCVVideoInspector(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -232,7 +233,7 @@ class OpenCVVideoInspector(QWidget):
         if self.cap.isOpened():
             fps = self.cap.get(cv2.CAP_PROP_FPS)
             self.fps = fps if fps > 0 else 30
-            self.timer.stop()
+            self.timer.stop()  # pastikan timer berhenti
             self.isPlaying = False
             self.videoLabel.setText("")
             logger.debug(f"[OpenCV] loadVideoFile success. FPS={self.fps}")
@@ -248,7 +249,7 @@ class OpenCVVideoInspector(QWidget):
 
     def playVideo(self):
         logger.debug("[OpenCV] playVideo()")
-        # Jika capture belum ada, coba muat ulang
+        # Jika capture belum ada atau sudah dilepaskan, coba muat ulang
         if not self.cap or not self.cap.isOpened():
             logger.debug("[OpenCV] Capture is not open, reloading video.")
             if self.videoPath:
@@ -276,8 +277,6 @@ class OpenCVVideoInspector(QWidget):
         self.timer.stop()
         self.isPlaying = False
         self.play_button.setText("Play")
-        # Rilis capture hanya jika memang diinginkan untuk reset video.
-        # Jika Anda ingin memulai kembali dari awal, Anda bisa melewati pelepasan capture.
         if self.cap:
             logger.debug("[OpenCV] Releasing capture in stopVideo().")
             self.cap.release()
