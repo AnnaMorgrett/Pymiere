@@ -11,10 +11,12 @@ from utils.motion_file_manager import append_motion_data
 # Batas buffer live thumbnail di VRAM (misalnya, 512 MB)
 LIVE_BUFFER_THRESHOLD = 512 * 1024 * 1024
 
+
 class WorkerSignals(QObject):
-    progress = Signal(int, float)      # Emit progress (persentase, FPS)
-    finished = Signal(object)          # Emit hasil akhir
-    frameReady = Signal(QImage)        # Emit QImage untuk live thumbnail
+    progress = Signal(int, float)  # Emit progress (persentase, FPS)
+    finished = Signal(object)  # Emit hasil akhir
+    frameReady = Signal(QImage)  # Emit QImage untuk live thumbnail
+
 
 class VideoProcessingWorker(QRunnable):
     """
@@ -23,6 +25,7 @@ class VideoProcessingWorker(QRunnable):
     Untuk live thumbnail, frame yang didekode disimpan di buffer GPU hingga
     total ukurannya mencapai threshold, baru frame terakhir didownload untuk ditampilkan.
     """
+
     def __init__(self, video_path: str, worker_index: int, live_thumbnail=True) -> None:
         super().__init__()
         self.video_path = video_path
@@ -31,7 +34,7 @@ class VideoProcessingWorker(QRunnable):
         self.stop_flag = False
         self.signals = WorkerSignals()
         self.detector = MotionDetector()
-        self.live_buffer = []      # Menyimpan objek cv2.cuda_GpuMat
+        self.live_buffer = []  # Menyimpan objek cv2.cuda_GpuMat
         self.live_buffer_bytes = 0
 
     def _estimate_gpu_frame_bytes(self, gpu_frame):
@@ -65,7 +68,7 @@ class VideoProcessingWorker(QRunnable):
             # Selalu gunakan GPU decoding
             gpu_reader = cv2.cudacodec.createVideoReader(self.video_path)
             logger.info("GPU decoding diaktifkan.")
-            
+
             # Ambil metadata frame
             cap_meta = cv2.VideoCapture(self.video_path)
             total_frames = int(cap_meta.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -94,7 +97,7 @@ class VideoProcessingWorker(QRunnable):
                 frame = gpu_frame.download()
                 dx, dy = self.detector.process_frame(frame, frame_index=frame_idx)
                 buffer_data.append((frame_idx, dx, dy))
-                
+
                 if self.live_thumbnail:
                     self._update_live_thumbnail_buffer(gpu_frame)
 

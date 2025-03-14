@@ -4,6 +4,7 @@ from config import ENABLE_LOGGING  # Impor konfigurasi
 
 LOG_FILE = os.path.join(os.path.dirname(__file__), "pymiere_debug.log")
 
+
 class ThrottleFilter(logging.Filter):
     def __init__(self, interval: float = 3.0):
         super().__init__()
@@ -18,6 +19,7 @@ class ThrottleFilter(logging.Filter):
             self.last_log[key] = current_time
             return True
         return False
+
 
 logging.basicConfig(
     level=logging.DEBUG,

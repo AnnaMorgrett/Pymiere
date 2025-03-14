@@ -1,6 +1,7 @@
 from pymediainfo import MediaInfo
 from core.logger import logger
 
+
 def get_media_metadata(filepath: str) -> dict:
     logger.debug(f"Extracting metadata for {filepath}")
     media_info = MediaInfo.parse(filepath)
@@ -43,9 +44,9 @@ def get_media_metadata(filepath: str) -> dict:
 
     # Cek atribut channels; jika tidak ada, coba channel_s
     channels = None
-    if hasattr(audio_track, 'channels') and audio_track.channels:
+    if hasattr(audio_track, "channels") and audio_track.channels:
         channels = int(audio_track.channels)
-    elif hasattr(audio_track, 'channel_s') and audio_track.channel_s:
+    elif hasattr(audio_track, "channel_s") and audio_track.channel_s:
         channels = int(audio_track.channel_s)
 
     if channels is None:

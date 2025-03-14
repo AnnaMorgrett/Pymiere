@@ -1,7 +1,16 @@
 import os
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QListWidget,
-    QListWidgetItem, QMessageBox, QFileDialog, QSizePolicy, QLabel, QProgressBar
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QFileDialog,
+    QSizePolicy,
+    QLabel,
+    QProgressBar,
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap, QImage
@@ -13,6 +22,7 @@ from multiprocessing import Process, Queue
 from gui.components.video_list_item_widget import VideoListItemWidget
 from PySide6.QtCore import QBuffer, QIODevice, QByteArray
 
+
 def bytes_to_qimage(img_bytes: bytes) -> QImage:
     """Decode PNG bytes ke QImage."""
     ba = QByteArray(img_bytes)
@@ -22,12 +32,15 @@ def bytes_to_qimage(img_bytes: bytes) -> QImage:
     qimg.load(buf, "PNG")
     return qimg
 
+
 class PipelineProcessWrapper:
     def __init__(self, video_path, live_thumbnail):
         self.video_path = video_path
         self.live_thumbnail = live_thumbnail
         self.queue = Queue()
-        self.process = Process(target=run_pipeline_process, args=(video_path, live_thumbnail, self.queue))
+        self.process = Process(
+            target=run_pipeline_process, args=(video_path, live_thumbnail, self.queue)
+        )
 
     def start(self):
         self.process.start()
@@ -38,8 +51,10 @@ class PipelineProcessWrapper:
     def join(self):
         self.process.join()
 
+
 class FolderProcessorWidget(QWidget):
     from PySide6.QtCore import Signal
+
     processingCompleted = Signal(dict, dict)
 
     def __init__(self, live_thumbnail=True, parent=None) -> None:
@@ -65,7 +80,9 @@ class FolderProcessorWidget(QWidget):
         self.overallProgressBar = QProgressBar()
         self.overallProgressBar.setRange(0, 100)
         self.overallProgressBar.setValue(0)
-        self.overallProgressBar.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self.overallProgressBar.setSizePolicy(
+            QSizePolicy.Expanding, QSizePolicy.Preferred
+        )
         progressLayout.addWidget(self.overallProgressBar, 1)
         mainLayout.addLayout(progressLayout)
 
@@ -124,7 +141,7 @@ class FolderProcessorWidget(QWidget):
                 self.listWidget.setItemWidget(listItem, itemWidget)
 
                 self.itemWidgets[f] = (listItem, itemWidget)
-                self.progress_updates[f] = {'progress': 0, 'fps': 0.0}
+                self.progress_updates[f] = {"progress": 0, "fps": 0.0}
 
             for video in self.video_files:
                 proc_wrapper = PipelineProcessWrapper(video, self.live_thumbnail)
@@ -135,30 +152,34 @@ class FolderProcessorWidget(QWidget):
         for video, proc_wrapper in self.pipeline_processes.items():
             while not proc_wrapper.queue.empty():
                 update = proc_wrapper.queue.get()
-                if update.get('finished', False):
-                    self.results[video] = update.get('motion_data', [])
+                if update.get("finished", False):
+                    self.results[video] = update.get("motion_data", [])
                     final_thumb = generate_thumbnail(video, 120, 68, last_frame=True)
                     if video in self.itemWidgets:
                         _, itemWidget = self.itemWidgets[video]
                         itemWidget.thumbnailLabel.setPixmap(final_thumb)
                 else:
-                    if update.get('progress') is not None:
-                        self.progress_updates[video]['progress'] = update['progress']
-                        self.progress_updates[video]['fps'] = update.get('fps', 0.0)
-                    if update.get('img_bytes') is not None and self.live_thumbnail:
-                        qimg = bytes_to_qimage(update['img_bytes'])
+                    if update.get("progress") is not None:
+                        self.progress_updates[video]["progress"] = update["progress"]
+                        self.progress_updates[video]["fps"] = update.get("fps", 0.0)
+                    if update.get("img_bytes") is not None and self.live_thumbnail:
+                        qimg = bytes_to_qimage(update["img_bytes"])
                         if video in self.itemWidgets:
                             _, itemWidget = self.itemWidgets[video]
                             pixmap = QPixmap.fromImage(qimg)
-                            scaled = pixmap.scaled(120, 68, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                            scaled = pixmap.scaled(
+                                120, 68, Qt.KeepAspectRatio, Qt.SmoothTransformation
+                            )
                             itemWidget.thumbnailLabel.setPixmap(scaled)
             if video in self.itemWidgets:
                 _, itemWidget = self.itemWidgets[video]
-                prog_val = self.progress_updates[video]['progress']
-                fps_val = self.progress_updates[video]['fps']
+                prog_val = self.progress_updates[video]["progress"]
+                fps_val = self.progress_updates[video]["fps"]
                 itemWidget.updateProgress(prog_val, fps_val)
             if self.progress_updates:
-                avg_progress = sum(d['progress'] for d in self.progress_updates.values()) / len(self.progress_updates)
+                avg_progress = sum(
+                    d["progress"] for d in self.progress_updates.values()
+                ) / len(self.progress_updates)
                 self.overallProgressBar.setValue(int(avg_progress))
         if len(self.results) == len(self.video_files) and self.video_files:
             self.poll_timer.stop()

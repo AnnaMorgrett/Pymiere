@@ -1,17 +1,19 @@
 import os
 
+
 def append_motion_data(video_path: str, raw_data: list) -> None:
     scan_folder = os.path.join(os.path.dirname(video_path), "scan")
     os.makedirs(scan_folder, exist_ok=True)
     base_name = os.path.splitext(os.path.basename(video_path))[0]
     txt_path = os.path.join(scan_folder, f"{base_name}.txt")
-    
+
     mode = "a" if os.path.exists(txt_path) else "w"
     with open(txt_path, mode, encoding="utf-8") as f:
         if mode == "w":
             f.write("frame,dx,dy\n")
-        for (frame_index, dx, dy) in raw_data:
+        for frame_index, dx, dy in raw_data:
             f.write(f"{frame_index},{dx},{dy}\n")
+
 
 def load_motion_data(video_path: str) -> dict:
     scan_folder = os.path.join(os.path.dirname(video_path), "scan")

@@ -1,6 +1,14 @@
-from PySide6.QtWidgets import QWidget, QLabel, QHBoxLayout, QVBoxLayout, QProgressBar, QSizePolicy
+from PySide6.QtWidgets import (
+    QWidget,
+    QLabel,
+    QHBoxLayout,
+    QVBoxLayout,
+    QProgressBar,
+    QSizePolicy,
+)
 from PySide6.QtGui import QPixmap
 from PySide6.QtCore import Qt
+
 
 class VideoListItemWidget(QWidget):
     def __init__(self, thumbnail: QPixmap, text: str, parent=None):

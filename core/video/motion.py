@@ -8,6 +8,7 @@ frame_cache = GPUFrameCache(max_bytes=512 * 1024 * 1024)
 GPU_USED_ONCE = False
 CPU_USED_ONCE = False
 
+
 def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
     global GPU_USED_ONCE, CPU_USED_ONCE
     if cache_key is not None:
@@ -17,30 +18,39 @@ def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
     try:
         if len(frame.shape) < 3 or frame.shape[2] == 1:
             if not CPU_USED_ONCE:
-                logger.debug("Motion: CPU digunakan untuk frame grayscale (pertama kali).")
+                logger.debug(
+                    "Motion: CPU digunakan untuk frame grayscale (pertama kali)."
+                )
                 CPU_USED_ONCE = True
-            result = cp.asarray(frame.astype('float32'))
+            result = cp.asarray(frame.astype("float32"))
         else:
-            conversion_flag = cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
+            conversion_flag = (
+                cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
+            )
             if not GPU_USED_ONCE:
-                logger.debug("Motion: GPU digunakan untuk konversi grayscale (pertama kali).")
+                logger.debug(
+                    "Motion: GPU digunakan untuk konversi grayscale (pertama kali)."
+                )
                 GPU_USED_ONCE = True
             gpu_frame = cv2.cuda_GpuMat()
             gpu_frame.upload(frame)
             gpu_gray = cv2.cuda.cvtColor(gpu_frame, conversion_flag)
-            gray_np = gpu_gray.download().astype('float32')
+            gray_np = gpu_gray.download().astype("float32")
             result = cp.asarray(gray_np)
     except Exception as e:
         logger.warning("Motion: GPU grayscale gagal, fallback ke CPU.", exc_info=e)
         if len(frame.shape) < 3 or frame.shape[2] == 1:
-            gray = frame.astype('float32')
+            gray = frame.astype("float32")
         else:
-            conversion_flag = cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
-            gray = cv2.cvtColor(frame, conversion_flag).astype('float32')
+            conversion_flag = (
+                cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
+            )
+            gray = cv2.cvtColor(frame, conversion_flag).astype("float32")
         result = cp.asarray(gray)
     if cache_key is not None:
         frame_cache.add_frame(cache_key, result)
     return result
+
 
 def phase_correlate_gpu(A: cp.ndarray, B: cp.ndarray, eps=1e-8) -> tuple:
     F1 = cp.fft.fft2(A)
@@ -56,6 +66,7 @@ def phase_correlate_gpu(A: cp.ndarray, B: cp.ndarray, eps=1e-8) -> tuple:
     dx = peak_x - W if peak_x > W // 2 else peak_x
     dy = peak_y - H if peak_y > H // 2 else peak_y
     return dx, dy
+
 
 class MotionDetector:
     def __init__(self) -> None:

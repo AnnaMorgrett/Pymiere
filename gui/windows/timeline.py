@@ -21,6 +21,7 @@ from utils.file_utils import generate_thumbnail
 from gui.components.video_inspector import QMediaVideoInspector, OpenCVVideoInspector
 from gui.components.video_playlist import VideoPlaylist
 
+
 class TimelineWindow(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -71,8 +72,8 @@ class TimelineWindow(QWidget):
         main_layout.addLayout(rightLayout, 3)
         self.setLayout(main_layout)
 
-        self.processedVideos = {}   # video_path -> raw_data
-        self.video_metadata = {}    # video_path -> metadata
+        self.processedVideos = {}  # video_path -> raw_data
+        self.video_metadata = {}  # video_path -> metadata
 
         self.playlist = VideoPlaylist()
         self.playlist.currentVideoChanged.connect(self.loadVideoFromPlaylist)
@@ -109,7 +110,9 @@ class TimelineWindow(QWidget):
 
     @Slot(str, int)
     def loadVideoFromPlaylist(self, video_path: str, index: int):
-        logger.debug(f"[TimelineWindow] loadVideoFromPlaylist: {video_path}, index={index}")
+        logger.debug(
+            f"[TimelineWindow] loadVideoFromPlaylist: {video_path}, index={index}"
+        )
         meta = self.video_metadata.get(video_path, {})
         raw_data = self.processedVideos.get(video_path, None)
         self.qmediaInspector.loadVideoFile(video_path, raw_data, metadata=meta)
@@ -168,7 +171,11 @@ class TimelineWindow(QWidget):
                     raw_data = []
                 motion_dict = {f: (dx, dy) for (f, dx, dy) in raw_data}
 
-            markers = [f for f, (dx, dy) in motion_dict.items() if abs(dx) > threshold or abs(dy) > threshold]
+            markers = [
+                f
+                for f, (dx, dy) in motion_dict.items()
+                if abs(dx) > threshold or abs(dy) > threshold
+            ]
             markers_offset = [m + timeline_offset for m in markers]
             all_markers.extend(markers_offset)
 
@@ -177,18 +184,27 @@ class TimelineWindow(QWidget):
 
         if sorted_paths:
             sample_video = sorted_paths[0]
-            timeline_name = os.path.basename(os.path.dirname(os.path.abspath(sample_video)))
+            timeline_name = os.path.basename(
+                os.path.dirname(os.path.abspath(sample_video))
+            )
         else:
             timeline_name = "Untitled"
 
-        xmeml = create_timeline_xml(video_files, metadata_list, timeline_name, markers=all_markers)
+        xmeml = create_timeline_xml(
+            video_files, metadata_list, timeline_name, markers=all_markers
+        )
         xml_str = prettify(xmeml)
         doctype = "<!DOCTYPE xmeml>"
-        final_xml = xml_str.replace('<?xml version="1.0" encoding="UTF-8"?>',
-                                     '<?xml version="1.0" encoding="UTF-8"?>\n' + doctype,
-                                     1)
+        final_xml = xml_str.replace(
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<?xml version="1.0" encoding="UTF-8"?>\n' + doctype,
+            1,
+        )
         if sorted_paths:
-            output_file = os.path.join(os.path.dirname(os.path.abspath(sample_video)), f"{timeline_name}_markers.xml")
+            output_file = os.path.join(
+                os.path.dirname(os.path.abspath(sample_video)),
+                f"{timeline_name}_markers.xml",
+            )
         else:
             output_file = os.path.join(os.getcwd(), "untitled_markers.xml")
         output_file = os.path.normpath(output_file).replace("\\", "/")
@@ -196,5 +212,7 @@ class TimelineWindow(QWidget):
         with open(output_file, "w", encoding="UTF-8") as f:
             f.write(final_xml)
 
-        QMessageBox.information(self, "XML Generated", f"XML file '{output_file}' generated successfully!")
+        QMessageBox.information(
+            self, "XML Generated", f"XML file '{output_file}' generated successfully!"
+        )
         logger.info(f"XML generated: {output_file}")

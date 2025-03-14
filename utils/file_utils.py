@@ -1,7 +1,10 @@
 import cv2
 from PySide6.QtGui import QImage, QPixmap
 
-def generate_thumbnail(filepath: str, thumb_width=120, thumb_height=68, last_frame=False) -> QPixmap:
+
+def generate_thumbnail(
+    filepath: str, thumb_width=120, thumb_height=68, last_frame=False
+) -> QPixmap:
     cap = cv2.VideoCapture(filepath)
     if not cap.isOpened():
         return QPixmap()
@@ -18,7 +21,9 @@ def generate_thumbnail(filepath: str, thumb_width=120, thumb_height=68, last_fra
             gpu_resized = cv2.cuda.resize(gpu_frame, (thumb_width, thumb_height))
             frame = gpu_resized.download()
         except Exception:
-            frame = cv2.resize(frame, (thumb_width, thumb_height), interpolation=cv2.INTER_AREA)
+            frame = cv2.resize(
+                frame, (thumb_width, thumb_height), interpolation=cv2.INTER_AREA
+            )
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         h, w, ch = rgb_frame.shape
         bytes_per_line = ch * w
@@ -26,12 +31,14 @@ def generate_thumbnail(filepath: str, thumb_width=120, thumb_height=68, last_fra
         return QPixmap.fromImage(qimage)
     return QPixmap()
 
+
 def frames_to_hhmmss(frame_count: int, frame_rate: float) -> str:
     total_seconds = int(frame_count / frame_rate) if frame_rate > 0 else 0
     hours = total_seconds // 3600
     mins = (total_seconds % 3600) // 60
     secs = total_seconds % 60
     return f"{hours:02}:{mins:02}:{secs:02}"
+
 
 def convert_frame_to_qimage(frame) -> QImage:
     rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)

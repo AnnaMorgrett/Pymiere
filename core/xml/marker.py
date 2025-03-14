@@ -1,22 +1,23 @@
 import xml.etree.ElementTree as ET
 
-def create_marker(marker_time, comment='', name='', out_value='-1'):
+
+def create_marker(marker_time, comment="", name="", out_value="-1"):
     """
     Membuat elemen marker XML dengan struktur:
-    
+
     <marker>
         <comment>{comment}</comment>
         <name>{name}</name>
         <in>{marker_time}</in>
         <out>{out_value}</out>
     </marker>
-    
+
     Parameter:
         marker_time: nilai marker (misalnya frame index).
         comment: (opsional) komentar untuk marker.
         name: (opsional) nama marker.
         out_value: (opsional) nilai untuk elemen <out>; default '-1'.
-        
+
     Mengembalikan:
         Elemen XML marker.
     """

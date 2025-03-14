@@ -1,6 +1,7 @@
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QTextEdit, QPushButton
 from PySide6.QtCore import Qt
 
+
 def create_about_dialog(parent=None) -> QDialog:
     dialog = QDialog(parent)
     dialog.setWindowTitle("About")

@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QWidget, QLabel, QHBoxLayout, QProgressBar
 from PySide6.QtCore import QTimer
 from core.logger import logger
 
+
 class SystemMonitorWidget(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)

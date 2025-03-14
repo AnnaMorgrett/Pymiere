@@ -1,8 +1,17 @@
 import os
 import cv2
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QListWidget,
-    QListWidgetItem, QMessageBox, QFileDialog, QSizePolicy, QLabel, QProgressBar
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QFileDialog,
+    QSizePolicy,
+    QLabel,
+    QProgressBar,
 )
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
@@ -14,9 +23,11 @@ from multiprocessing import Process, Queue
 from gui.components.video_list_item_widget import VideoListItemWidget
 from PySide6.QtCore import QBuffer, QIODevice, QByteArray
 
+
 def bytes_to_qimage(img_bytes: bytes):
     """Decode PNG bytes (hasil dari pipeline) menjadi QImage."""
     from PySide6.QtGui import QImage
+
     ba = QByteArray(img_bytes)
     buf = QBuffer(ba)
     buf.open(QIODevice.ReadOnly)
@@ -24,13 +35,17 @@ def bytes_to_qimage(img_bytes: bytes):
     qimg.load(buf, "PNG")
     return qimg
 
+
 class PipelineProcessWrapper:
     """Membungkus proses multiproses pipeline (GPU decoding, motion detection)."""
+
     def __init__(self, video_path, live_thumbnail):
         self.video_path = video_path
         self.live_thumbnail = live_thumbnail
         self.queue = Queue()
-        self.process = Process(target=run_pipeline_process, args=(video_path, live_thumbnail, self.queue))
+        self.process = Process(
+            target=run_pipeline_process, args=(video_path, live_thumbnail, self.queue)
+        )
 
     def start(self):
         self.process.start()
@@ -41,8 +56,10 @@ class PipelineProcessWrapper:
     def join(self):
         self.process.join()
 
+
 class ExplorerWindow(QWidget):
     """Menangani pemilihan folder, memproses video (pipeline), dan menampilkan daftar video dengan thumbnail."""
+
     processingCompleted = Signal(dict, dict)  # (results, metadata)
 
     def __init__(self, live_thumbnail=True, parent=None) -> None:
@@ -70,7 +87,9 @@ class ExplorerWindow(QWidget):
         self.overallProgressBar = QProgressBar()
         self.overallProgressBar.setRange(0, 100)
         self.overallProgressBar.setValue(0)
-        self.overallProgressBar.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self.overallProgressBar.setSizePolicy(
+            QSizePolicy.Expanding, QSizePolicy.Preferred
+        )
         progressLayout.addWidget(self.overallProgressBar, 1)
         mainLayout.addLayout(progressLayout)
 
@@ -135,7 +154,7 @@ class ExplorerWindow(QWidget):
                 self.listWidget.setItemWidget(listItem, itemWidget)
 
                 self.itemWidgets[f] = (listItem, itemWidget)
-                self.progress_updates[f] = {'progress': 0, 'fps': 0.0}
+                self.progress_updates[f] = {"progress": 0, "fps": 0.0}
 
             # Mulai pipeline process untuk tiap video
             for video in self.video_files:
@@ -148,9 +167,9 @@ class ExplorerWindow(QWidget):
         for video, proc_wrapper in self.pipeline_processes.items():
             while not proc_wrapper.queue.empty():
                 update = proc_wrapper.queue.get()
-                if update.get('finished', False):
+                if update.get("finished", False):
                     # Proses video selesai, simpan data motion
-                    self.results[video] = update.get('motion_data', [])
+                    self.results[video] = update.get("motion_data", [])
                     # Tampilkan thumbnail final (frame terakhir, misalnya)
                     final_thumb = generate_thumbnail(video, 120, 68, last_frame=True)
                     if video in self.itemWidgets:
@@ -158,14 +177,16 @@ class ExplorerWindow(QWidget):
                         itemWidget.thumbnailLabel.setPixmap(final_thumb)
                 else:
                     # Update progress & fps
-                    if update.get('progress') is not None:
-                        self.progress_updates[video]['progress'] = update['progress']
-                        self.progress_updates[video]['fps'] = update.get('fps', 0.0)
+                    if update.get("progress") is not None:
+                        self.progress_updates[video]["progress"] = update["progress"]
+                        self.progress_updates[video]["fps"] = update.get("fps", 0.0)
                     # Live thumbnail (jika diaktifkan) => update frame
-                    if update.get('img_bytes') is not None and self.live_thumbnail:
-                        qimg = bytes_to_qimage(update['img_bytes'])
+                    if update.get("img_bytes") is not None and self.live_thumbnail:
+                        qimg = bytes_to_qimage(update["img_bytes"])
                         pixmap = QPixmap.fromImage(qimg)
-                        scaled = pixmap.scaled(120, 68, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                        scaled = pixmap.scaled(
+                            120, 68, Qt.KeepAspectRatio, Qt.SmoothTransformation
+                        )
                         if video in self.itemWidgets:
                             _, itemWidget = self.itemWidgets[video]
                             itemWidget.thumbnailLabel.setPixmap(scaled)
@@ -173,13 +194,15 @@ class ExplorerWindow(QWidget):
             # Update progress bar
             if video in self.itemWidgets:
                 _, itemWidget = self.itemWidgets[video]
-                prog_val = self.progress_updates[video]['progress']
-                fps_val = self.progress_updates[video]['fps']
+                prog_val = self.progress_updates[video]["progress"]
+                fps_val = self.progress_updates[video]["fps"]
                 itemWidget.updateProgress(prog_val, fps_val)
 
             # Hitung overall progress
             if self.progress_updates:
-                avg_progress = sum(d['progress'] for d in self.progress_updates.values()) / len(self.progress_updates)
+                avg_progress = sum(
+                    d["progress"] for d in self.progress_updates.values()
+                ) / len(self.progress_updates)
                 self.overallProgressBar.setValue(int(avg_progress))
 
         # Jika semua video sudah selesai diproses, hentikan polling dan emit sinyal
