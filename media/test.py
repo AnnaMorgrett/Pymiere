@@ -153,25 +153,32 @@ def update_template_xml(template_file):
     # Tulis ulang XML dengan pretty print tanpa baris kosong berlebih
     xml_str = ET.tostring(root, encoding="utf-8")
     dom = xml.dom.minidom.parseString(xml_str)
-    pretty_xml = "\n".join(line for line in dom.toprettyxml(indent="  ").splitlines() if line.strip())
+    pretty_xml_content = "\n".join(line for line in dom.toprettyxml(indent="  ").splitlines() if line.strip())
+    
+    # Hapus header dari hasil toprettyxml() jika ada
+    pretty_xml_content = re.sub(r'^<\?xml.*?\?>\n', '', pretty_xml_content)
+    
+    # Tambahkan deklarasi XML dan DOCTYPE di awal
+    header = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n'
     
     # Post-processing:
     # 1. Untuk tag <file> yang kosong, pastikan self-closing: <file .../>
-    pretty_xml = re.sub(r'(<file\s+[^>]+)></file>', r'\1/>', pretty_xml)
+    pretty_xml_content = re.sub(r'(<file\s+[^>]+)></file>', r'\1/>', pretty_xml_content)
     # 2. Untuk tag-tag tertentu, seperti <description>, <scene>, <shottake>, <lognote>, <good>,
     #    <originalvideofilename>, <originalaudiofilename>, ubah self-closing menjadi eksplisit:
-    pretty_xml = re.sub(r'<(description|scene|shottake|lognote|good|originalvideofilename|originalaudiofilename)\s*/>',
-                        r'<\1></\1>', pretty_xml)
-    # 3. Untuk tag-tag <lut>, <lut1>, <asc_sop>, <asc_sat>, dan <lut2> ubah self-closing menjadi eksplisit.
-    pretty_xml = re.sub(r'<(lut|lut1|asc_sop|asc_sat|lut2)\s*/>',
-                        r'<\1></\1>', pretty_xml)
+    pretty_xml_content = re.sub(r'<(description|scene|shottake|lognote|good|originalvideofilename|originalaudiofilename)\s*/>',
+                                r'<\1></\1>', pretty_xml_content)
+    # 3. Untuk tag-tag <lut>, <lut1>, <asc_sop>, <asc_sat>, dan <lut2>, ubah self-closing menjadi eksplisit.
+    pretty_xml_content = re.sub(r'<(lut|lut1|asc_sop|asc_sat|lut2)\s*/>',
+                                r'<\1></\1>', pretty_xml_content)
+    
+    final_xml = header + pretty_xml_content
     
     output_file = "updated_media.xml"
     with open(output_file, "w", encoding="utf-8") as f:
-        f.write(pretty_xml)
+        f.write(final_xml)
     print(f"[DEBUG] XML berhasil digenerate dan disimpan ke: {output_file}")
 
 if __name__ == "__main__":
-    # Ganti path berikut sesuai dengan lokasi file template media.xml asli Anda
     template_path = "C:/Users/Karma/pymiere/media/media.xml"
     update_template_xml(template_path)
