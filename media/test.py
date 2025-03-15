@@ -51,10 +51,11 @@ def make_pathurl(file_path):
 def update_template_xml(template_file):
     """
     Mem-parse file template media.xml dan meng-update setiap clipitem berdasarkan metadata file .mp4.
-    Untuk nilai timecode (<string> dan <frame>) pada elemen <file>, script pertama-tama
-    mencoba mempertahankan nilai yang sudah ada di template (misalnya "01:38:43:13" dan "148088").
-    Jika tidak ada (atau bernilai default "00:00:00:00" dan "0"), maka akan dihitung berdasarkan timeline.
-    Nilai start dan end dihitung secara akumulatif.
+    - Nilai <start> dan <end> bersifat akumulatif (timeline keseluruhan).
+    - Namun, nilai <in> dan <out> (serta <pproTicksIn> dan <pproTicksOut>) dihitung secara relatif per clip:
+      <in> selalu 0 dan <out> = durasi_clip.
+    - pproTicksIn = 0, pproTicksOut = durasi_clip * (254016000000 / fps).
+    - Timecode (<string> dan <frame>) menggunakan metadata jika tersedia, atau default relatif (dari 0).
     """
     # Parse file template media.xml
     tree = ET.parse(template_file)
@@ -77,9 +78,9 @@ def update_template_xml(template_file):
         print("[WARNING] Jumlah file .mp4 tidak sama dengan jumlah <clipitem> di template!")
         print("Pastikan urutan dan jumlahnya sesuai, atau sesuaikan logikanya.")
 
-    total_duration = 0  # akumulasi durasi (dalam frame)
+    total_duration = 0  # untuk nilai akumulatif <start> dan <end> di timeline
 
-    # Update setiap <clipitem> secara berurutan (timeline akumulatif)
+    # Proses setiap clipitem
     for i, clipitem in enumerate(clipitems):
         if i >= len(mp4_files):
             print(f"[DEBUG] Tidak ada file .mp4 untuk clipitem ke-{i+1}")
@@ -90,14 +91,16 @@ def update_template_xml(template_file):
         fps = float(video_meta.frame_rate) if video_meta and video_meta.frame_rate else 25.0
         duration_ms = int(video_meta.duration) if video_meta and video_meta.duration else 0
         duration_frames = int(round(duration_ms / (1000 / fps)))
+        # Akumulasi timeline: clip pertama dimulai dari 0, clip kedua mulai dari end clip pertama, dst.
         start_frame = total_duration
         end_frame = total_duration + duration_frames
         total_duration += duration_frames
 
         print(f"[DEBUG] File {os.path.basename(file_path)}: fps={fps}, duration_ms={duration_ms}, frames={duration_frames}")
-        print(f"[DEBUG] Update clipitem ke-{i+1}: start={start_frame}, end={end_frame}")
+        print(f"[DEBUG] Timeline: start={start_frame}, end={end_frame}")
 
         # Update elemen dasar pada <clipitem>
+        # Nilai <start> dan <end> di-set kumulatif, tetapi <in> dan <out> di-set relatif (0 dan durasi_clip)
         for tag in ["duration", "start", "end", "in", "out"]:
             elem = clipitem.find(tag)
             if elem is not None:
@@ -108,12 +111,12 @@ def update_template_xml(template_file):
                 elif tag == "end":
                     elem.text = str(end_frame)
                 elif tag == "in":
-                    elem.text = str(start_frame)
+                    elem.text = "0"
 
         # Hitung tick_factor untuk clip ini (ticks per frame) berdasarkan 254016000000 tick/s
         tick_factor = int(round(254016000000 / fps))
-        pproTicksIn_value = start_frame * tick_factor
-        pproTicksOut_value = end_frame * tick_factor
+        pproTicksIn_value = 0  # selalu 0 untuk masing-masing clip
+        pproTicksOut_value = duration_frames * tick_factor
 
         ticks_in = clipitem.find("pproTicksIn")
         if ticks_in is not None:
@@ -150,17 +153,19 @@ def update_template_xml(template_file):
                         tc_tb.text = str(int(round(fps)))
                 tc_string = timecode_elem.find("string")
                 tc_frame = timecode_elem.find("frame")
-                # Ambil nilai timecode asli dari template, jika tidak default ("00:00:00:00" dan "0")
-                if tc_string is not None and tc_frame is not None:
-                    orig_tc = tc_string.text.strip() if tc_string.text else "00:00:00:00"
-                    orig_frame = tc_frame.text.strip() if tc_frame.text else "0"
-                    if orig_tc != "00:00:00:00" and int(orig_frame) > 0:
-                        # Pertahankan nilai asli
-                        pass
-                    else:
-                        # Jika tidak ada, hitung dari timeline
-                        tc_string.text = frames_to_timecode(start_frame, fps)
-                        tc_frame.text = str(start_frame)
+                # Coba gunakan metadata timecode (misalnya, jika video_meta.to_data() memiliki info)
+                data = video_meta.to_data() if video_meta else {}
+                if 'timecode' in data and data['timecode'] != "00:00:00:00":
+                    tc_string.text = data['timecode']
+                else:
+                    # Jika tidak ada, gunakan nilai yang sesuai dari template (seharusnya sudah ada di template)
+                    # Namun, jika masih default ("00:00:00:00"), kita biarkan
+                    pass
+                if 'timecode_frame' in data and int(data['timecode_frame']) > 0:
+                    tc_frame.text = str(data['timecode_frame'])
+                else:
+                    # Jika tidak ada, biarkan nilai yang sudah ada
+                    pass
 
         # Update informasi video pada <samplecharacteristics>
         if file_elem is not None:
