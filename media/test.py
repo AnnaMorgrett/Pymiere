@@ -1,6 +1,7 @@
 import os
 import glob
 import uuid
+import re
 import xml.etree.ElementTree as ET
 import xml.dom.minidom
 from pymediainfo import MediaInfo
@@ -152,8 +153,11 @@ def update_template_xml(template_file):
     # Tulis ulang XML dengan pretty print tanpa baris kosong berlebih
     xml_str = ET.tostring(root, encoding="utf-8")
     dom = xml.dom.minidom.parseString(xml_str)
-    # Hilangkan baris kosong dengan menghilangkan baris yang hanya mengandung spasi
-    pretty_xml = "\n".join([line for line in dom.toprettyxml(indent="  ").split("\n") if line.strip()])
+    pretty_xml = "\n".join(line for line in dom.toprettyxml(indent="  ").splitlines() if line.strip())
+    
+    # Ubah self-closing tags menjadi tag terbuka dan tertutup
+    pretty_xml = re.sub(r'<(\w+)([^>]*)\s*/>', r'<\1\2></\1>', pretty_xml)
+    
     output_file = "updated_media.xml"
     with open(output_file, "w", encoding="utf-8") as f:
         f.write(pretty_xml)
