@@ -82,22 +82,26 @@ class TimelineWindow(QWidget):
 
     def loadData(self, results: dict, metadata: dict) -> None:
         logger.info("Loading data into TimelineWindow.")
-        logger.debug(f"[TimelineWindow] loadData: results keys={list(results.keys())}")
+        # Lakukan normalisasi untuk keperluan logging
+        normalized_keys = [os.path.abspath(key).replace("\\", "/") for key in results.keys()]
+        logger.debug(f"[TimelineWindow] loadData: results keys={normalized_keys}")
         self.processedVideos = results
         self.video_metadata = metadata
 
-        sorted_videos = sorted(results.keys())
+        # Urutkan video berdasarkan path yang sudah dinormalisasi
+        sorted_videos = sorted(results.keys(), key=lambda p: os.path.abspath(p).replace("\\", "/"))
         self.playlist.setVideos(sorted_videos)
 
         self.playlistWidget.clear()
         for vp in sorted_videos:
-            normalized_vp = os.path.normpath(vp).replace("\\", "/")
+            normalized_vp = os.path.abspath(vp).replace("\\", "/")
             logger.debug(f"[TimelineWindow] Adding item: {normalized_vp}")
             self.playlistWidget.addItem(os.path.basename(normalized_vp))
 
         if sorted_videos:
             first_video = sorted_videos[0]
-            logger.debug(f"[TimelineWindow] First video: {first_video}")
+            normalized_first = os.path.abspath(first_video).replace("\\", "/")
+            logger.debug(f"[TimelineWindow] First video: {normalized_first}")
             meta = self.video_metadata.get(first_video, {})
             raw_data = self.processedVideos[first_video]
 
@@ -110,9 +114,8 @@ class TimelineWindow(QWidget):
 
     @Slot(str, int)
     def loadVideoFromPlaylist(self, video_path: str, index: int):
-        logger.debug(
-            f"[TimelineWindow] loadVideoFromPlaylist: {video_path}, index={index}"
-        )
+        fixed_video = os.path.abspath(video_path).replace("\\", "/")
+        logger.debug(f"[TimelineWindow] loadVideoFromPlaylist: {fixed_video}, index={index}")
         meta = self.video_metadata.get(video_path, {})
         raw_data = self.processedVideos.get(video_path, None)
         self.qmediaInspector.loadVideoFile(video_path, raw_data, metadata=meta)
@@ -120,12 +123,13 @@ class TimelineWindow(QWidget):
         self.qmediaInspector.setThreshold(self.threshold_value)
         self.playlistWidget.setCurrentRow(index)
 
+
     def onPlaylistItemClicked(self, item) -> None:
         text = item.text()
         logger.debug(f"[TimelineWindow] onPlaylistItemClicked: {text}")
         videos = self.playlist.getVideos()
         for idx, vp in enumerate(videos):
-            if os.path.basename(os.path.normpath(vp).replace("\\", "/")) == text:
+            if os.path.basename(vp) == text:
                 logger.debug(f"[TimelineWindow] setCurrentIndex to {idx}")
                 self.playlist.setCurrentIndex(idx)
                 break
@@ -159,12 +163,11 @@ class TimelineWindow(QWidget):
         meta_dict = self.video_metadata
         sorted_paths = sorted(self.processedVideos.keys())
         for video_path in sorted_paths:
-            normalized_path = os.path.normpath(video_path).replace("\\", "/")
-            abs_video = os.path.abspath(normalized_path).replace("\\", "/")
+            abs_video = os.path.abspath(video_path)
             video_files.append(abs_video)
             meta = meta_dict[video_path]
 
-            motion_dict = load_motion_data(normalized_path)
+            motion_dict = load_motion_data(video_path)
             if not motion_dict:
                 raw_data = self.processedVideos[video_path]
                 if raw_data is None:
@@ -172,8 +175,7 @@ class TimelineWindow(QWidget):
                 motion_dict = {f: (dx, dy) for (f, dx, dy) in raw_data}
 
             markers = [
-                f
-                for f, (dx, dy) in motion_dict.items()
+                f for f, (dx, dy) in motion_dict.items()
                 if abs(dx) > threshold or abs(dy) > threshold
             ]
             markers_offset = [m + timeline_offset for m in markers]
@@ -184,9 +186,7 @@ class TimelineWindow(QWidget):
 
         if sorted_paths:
             sample_video = sorted_paths[0]
-            timeline_name = os.path.basename(
-                os.path.dirname(os.path.abspath(sample_video))
-            )
+            timeline_name = os.path.basename(os.path.dirname(os.path.abspath(sample_video)))
         else:
             timeline_name = "Untitled"
 
@@ -207,7 +207,6 @@ class TimelineWindow(QWidget):
             )
         else:
             output_file = os.path.join(os.getcwd(), "untitled_markers.xml")
-        output_file = os.path.normpath(output_file).replace("\\", "/")
 
         with open(output_file, "w", encoding="UTF-8") as f:
             f.write(final_xml)

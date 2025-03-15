@@ -1,10 +1,12 @@
+import os
 from pymediainfo import MediaInfo
 from core.logger import logger
 
 
 def get_media_metadata(filepath: str) -> dict:
-    logger.debug(f"Extracting metadata for {filepath}")
-    media_info = MediaInfo.parse(filepath)
+    normalized_filepath = os.path.normpath(filepath).replace("\\", "/")
+    logger.debug(f"Extracting metadata for {normalized_filepath}")
+    media_info = MediaInfo.parse(normalized_filepath)
     video_track = None
     audio_track = None
 
@@ -16,31 +18,31 @@ def get_media_metadata(filepath: str) -> dict:
             audio_track = track
 
     if video_track is None:
-        logger.warning(f"No video track found in {filepath}")
-        raise Exception("No video track found in " + filepath)
+        logger.warning(f"No video track found in {normalized_filepath}")
+        raise Exception("No video track found in " + normalized_filepath)
 
     if not video_track.frame_count:
-        logger.warning(f"Frame count is missing in video track for {filepath}")
-        raise Exception("Frame count missing in " + filepath)
+        logger.warning(f"Frame count is missing in video track for {normalized_filepath}")
+        raise Exception("Frame count missing in " + normalized_filepath)
     frame_count = int(video_track.frame_count)
 
     if not video_track.frame_rate:
-        logger.warning(f"Frame rate is missing in video track for {filepath}")
-        raise Exception("Frame rate missing in " + filepath)
+        logger.warning(f"Frame rate is missing in video track for {normalized_filepath}")
+        raise Exception("Frame rate missing in " + normalized_filepath)
     frame_rate = float(video_track.frame_rate)
 
     if not video_track.width:
-        logger.warning(f"Width is missing in video track for {filepath}")
-        raise Exception("Width missing in " + filepath)
+        logger.warning(f"Width is missing in video track for {normalized_filepath}")
+        raise Exception("Width missing in " + normalized_filepath)
     if not video_track.height:
-        logger.warning(f"Height is missing in video track for {filepath}")
-        raise Exception("Height missing in " + filepath)
+        logger.warning(f"Height is missing in video track for {normalized_filepath}")
+        raise Exception("Height missing in " + normalized_filepath)
     width = int(video_track.width)
     height = int(video_track.height)
 
     if audio_track is None:
-        logger.warning(f"No audio track found in {filepath}")
-        raise Exception("No audio track found in " + filepath)
+        logger.warning(f"No audio track found in {normalized_filepath}")
+        raise Exception("No audio track found in " + normalized_filepath)
 
     # Cek atribut channels; jika tidak ada, coba channel_s
     channels = None
@@ -50,8 +52,8 @@ def get_media_metadata(filepath: str) -> dict:
         channels = int(audio_track.channel_s)
 
     if channels is None:
-        logger.warning(f"Audio channels missing in {filepath}")
-        raise Exception("Audio channels missing in " + filepath)
+        logger.warning(f"Audio channels missing in {normalized_filepath}")
+        raise Exception("Audio channels missing in " + normalized_filepath)
 
     data = {
         "frame_count": frame_count,
@@ -60,5 +62,5 @@ def get_media_metadata(filepath: str) -> dict:
         "height": height,
         "channels": channels,
     }
-    logger.debug(f"Metadata for {filepath}: {data}")
+    logger.debug(f"Metadata for {normalized_filepath}: {data}")
     return data

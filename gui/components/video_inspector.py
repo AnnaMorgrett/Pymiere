@@ -75,14 +75,13 @@ class QMediaVideoInspector(QWidget):
         self.player.playbackStateChanged.connect(self.on_playback_state_changed)
 
     def loadVideoFile(self, video_path: str, raw_data_list=None, metadata=None):
-        # Normalisasi path: gunakan normpath dan ganti backslash dengan forward slash
-        normalized_path = os.path.normpath(video_path).replace("\\", "/")
-        logger.debug(f"[QMedia] loadVideoFile called with {video_path}")
-        logger.debug(f"[QMedia] Normalized path: {normalized_path}")
-        logger.debug(f"[QMedia] Path exists? {os.path.exists(normalized_path)}")
+        # Perbaiki garis miring dengan mengganti backslash menjadi forward slash
+        fixed_path = os.path.abspath(video_path).replace("\\", "/")
+        logger.debug(f"[QMedia] loadVideoFile called with {fixed_path}")
+        logger.debug(f"[QMedia] Path exists? {os.path.exists(fixed_path)}")
         self.stopVideo()
 
-        loaded_data = load_motion_data(normalized_path)
+        loaded_data = load_motion_data(fixed_path)
         if loaded_data:
             logger.debug(
                 f"[QMedia] Found motion data from file. len={len(loaded_data)}"
@@ -96,15 +95,15 @@ class QMediaVideoInspector(QWidget):
                 logger.debug("[QMedia] No motion data available.")
                 self.raw_data = {}
 
-        self.player.setSource(QUrl.fromLocalFile(normalized_path))
+        self.player.setSource(QUrl.fromLocalFile(fixed_path))
         self.audio_output.setVolume(1.0)
-        logger.debug(f"[QMedia] setSource to {normalized_path}")
+        logger.debug(f"[QMedia] setSource to {fixed_path}")
         self.play_button.setText("Play")
         self.isPlaying = False
 
         if self.live_thumbnail:
             thumb = generate_thumbnail(
-                normalized_path,
+                fixed_path,
                 thumb_width=THUMBNAIL_WIDTH,
                 thumb_height=THUMBNAIL_HEIGHT,
                 last_frame=False,
@@ -217,17 +216,17 @@ class OpenCVVideoInspector(QWidget):
         self.videoPath = ""
 
     def loadVideoFile(self, video_path: str):
-        normalized_path = os.path.abspath(video_path).replace("\\", "/")
-        logger.debug(f"[OpenCV] loadVideoFile: {video_path}")
-        logger.debug(f"[OpenCV] Normalized path: {normalized_path}")
-        logger.debug(f"[OpenCV] Path exists? {os.path.exists(normalized_path)}")
+        # Perbaiki garis miring untuk tampilan log
+        fixed_path = os.path.abspath(video_path).replace("\\", "/")
+        logger.debug(f"[OpenCV] loadVideoFile: {fixed_path}")
+        logger.debug(f"[OpenCV] Path exists? {os.path.exists(fixed_path)}")
 
         if self.cap is not None:
             logger.debug("[OpenCV] Releasing previous capture.")
             self.cap.release()
 
-        self.videoPath = normalized_path
-        self.cap = cv2.VideoCapture(normalized_path)
+        self.videoPath = fixed_path
+        self.cap = cv2.VideoCapture(fixed_path)
         logger.debug(f"[OpenCV] After VideoCapture, isOpened? {self.cap.isOpened()}")
 
         if self.cap.isOpened():
@@ -239,7 +238,7 @@ class OpenCVVideoInspector(QWidget):
             logger.debug(f"[OpenCV] loadVideoFile success. FPS={self.fps}")
         else:
             self.videoLabel.setText("OpenCV Player (failed to load)")
-            logger.warning(f"[OpenCV] Gagal membuka video: {normalized_path}")
+            logger.warning(f"[OpenCV] Gagal membuka video: {fixed_path}")
 
     def playPause(self):
         if self.isPlaying:
