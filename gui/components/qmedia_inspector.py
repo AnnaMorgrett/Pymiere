@@ -68,7 +68,8 @@ class QMediaVideoInspector(QWidget):
         logger.debug(f"[QMedia] Path exists? {os.path.exists(fixed_path)}")
         self.stopVideo()
 
-        loaded_data = load_motion_data(fixed_path)
+        # Coba load motion data dari file jika ada (misalnya, "Sample_motion.txt")
+        loaded_data = load_motion_data(fixed_path)  # Jika fungsi ini sudah menangani file motion
         if loaded_data:
             logger.debug(f"[QMedia] Found motion data from file. len={len(loaded_data)}")
             self.raw_data = loaded_data
@@ -155,7 +156,6 @@ class QMediaVideoInspector(QWidget):
     @Slot(int)
     def on_playback_state_changed(self, state):
         from PySide6.QtMultimedia import QMediaPlayer
-
         if state == QMediaPlayer.PlayingState:
             logger.debug("[QMedia] StateChanged: PlayingState")
             if self.live_thumbnail:

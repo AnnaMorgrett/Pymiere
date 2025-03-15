@@ -5,7 +5,8 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QL
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from core.logger import logger
-
+from utils.motion_file_manager import load_motion_data  # Gunakan fungsi yang sama
+                        
 class OpenCVVideoInspector(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -37,35 +38,7 @@ class OpenCVVideoInspector(QWidget):
         self.fps = 30
         self.isPlaying = False
         self.videoPath = ""
-
-        # Tambahkan properti untuk motion data jika diperlukan di masa depan
-        self.motion_data = {}
-
-    def loadMotionData(self, motion_file: str):
-        """
-        Memuat data motion dari file text.
-        Format per baris: frame_number,dx,dy
-        """
-        self.motion_data = {}
-        if not os.path.exists(motion_file):
-            logger.warning(f"[OpenCV] Motion file {motion_file} tidak ditemukan.")
-            return
-        with open(motion_file, 'r') as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                parts = line.split(',')
-                if len(parts) == 3:
-                    try:
-                        frame_no = int(parts[0])
-                        dx = float(parts[1])
-                        dy = float(parts[2])
-                        self.motion_data[frame_no] = (dx, dy)
-                    except ValueError:
-                        logger.debug(f"[OpenCV] Gagal parse line: {line}")
-                        continue
-        logger.debug(f"[OpenCV] Motion data loaded: {len(self.motion_data)} entries.")
+        self.motion_data = {}  # Motion data akan disimpan di sini
 
     def loadVideoFile(self, video_path: str):
         fixed_path = os.path.abspath(video_path).replace("\\", "/")
@@ -79,6 +52,15 @@ class OpenCVVideoInspector(QWidget):
         self.videoPath = fixed_path
         self.cap = cv2.VideoCapture(fixed_path)
         logger.debug(f"[OpenCV] After VideoCapture, isOpened? {self.cap.isOpened()}")
+
+        # Coba load motion data dengan fungsi load_motion_data()
+        loaded_motion = load_motion_data(fixed_path)
+        if loaded_motion:
+            logger.debug(f"[OpenCV] Motion data loaded: {len(loaded_motion)} entries.")
+            self.motion_data = loaded_motion
+        else:
+            logger.debug(f"[OpenCV] No motion data found for {fixed_path}.")
+            self.motion_data = {}
 
         if self.cap.isOpened():
             fps = self.cap.get(cv2.CAP_PROP_FPS)
