@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE xmeml>
 <xmeml version="4">
-	<sequence id="sequence-2" TL.SQAudioVisibleBase="0" TL.SQVideoVisibleBase="0" TL.SQVisibleBaseTime="16292801043607" TL.SQAVDividerPosition="0.5" TL.SQHideShyTracks="0" TL.SQHeaderWidth="236" TL.SQDataTrackViewControlState="0" Monitor.ProgramZoomOut="35419991040000" Monitor.ProgramZoomIn="0" TL.SQTimePerPixel="0.080985916199814767" MZ.EditLine="0" MZ.Sequence.PreviewFrameSizeHeight="1080" MZ.Sequence.PreviewFrameSizeWidth="1920" MZ.Sequence.AudioTimeDisplayFormat="200" MZ.Sequence.PreviewRenderingClassID="1061109567" MZ.Sequence.PreviewRenderingPresetCodec="1634755443" MZ.Sequence.PreviewRenderingPresetPath="EncoderPresets\SequencePreview\9678af98-a7b7-4bdb-b477-7ac9c8df4a4e\QuickTime.epr" MZ.Sequence.PreviewUseMaxRenderQuality="false" MZ.Sequence.PreviewUseMaxBitDepth="false" MZ.Sequence.EditingModeGUID="9678af98-a7b7-4bdb-b477-7ac9c8df4a4e" MZ.Sequence.VideoTimeDisplayFormat="101" MZ.WorkOutPoint="11684736000000" MZ.WorkInPoint="0" MZ.ZeroPoint="0" explodedTracks="true">
-		<uuid>608260b1-1e4d-4e8b-97c5-4e4a360e9ab5</uuid>
+	<sequence id="sequence-1" TL.SQAudioVisibleBase="0" TL.SQVideoVisibleBase="0" TL.SQVisibleBaseTime="0" TL.SQAVDividerPosition="0.5" TL.SQHideShyTracks="0" TL.SQHeaderWidth="236" TL.SQDataTrackViewControlState="0" Monitor.ProgramZoomOut="35419991040000" Monitor.ProgramZoomIn="0" TL.SQTimePerPixel="0.29396082006388036" MZ.EditLine="39423283200000" MZ.Sequence.PreviewFrameSizeHeight="1080" MZ.Sequence.PreviewFrameSizeWidth="1920" MZ.Sequence.AudioTimeDisplayFormat="200" MZ.Sequence.PreviewRenderingClassID="1061109567" MZ.Sequence.PreviewRenderingPresetCodec="1634755443" MZ.Sequence.PreviewRenderingPresetPath="EncoderPresets\SequencePreview\9678af98-a7b7-4bdb-b477-7ac9c8df4a4e\QuickTime.epr" MZ.Sequence.PreviewUseMaxRenderQuality="false" MZ.Sequence.PreviewUseMaxBitDepth="false" MZ.Sequence.EditingModeGUID="9678af98-a7b7-4bdb-b477-7ac9c8df4a4e" MZ.Sequence.VideoTimeDisplayFormat="101" MZ.WorkOutPoint="11684736000000" MZ.WorkInPoint="0" MZ.ZeroPoint="0" explodedTracks="true">
+		<uuid>23fe027a-cec0-420b-8dd7-d2c3d0825450</uuid>
 		<duration>3486</duration>
 		<rate>
 			<timebase>25</timebase>
@@ -46,8 +46,8 @@
 					</samplecharacteristics>
 				</format>
 				<track TL.SQTrackShy="0" TL.SQTrackExpandedHeight="25" TL.SQTrackExpanded="0" MZ.TrackTargeted="1">
-					<clipitem id="clipitem-10">
-						<masterclipid>masterclip-4</masterclipid>
+					<clipitem id="clipitem-1">
+						<masterclipid>masterclip-1</masterclipid>
 						<name>Sample.mp4</name>
 						<enabled>TRUE</enabled>
 						<duration>1150</duration>
@@ -64,7 +64,7 @@
 						<alphatype>none</alphatype>
 						<pixelaspectratio>square</pixelaspectratio>
 						<anamorphic>FALSE</anamorphic>
-						<file id="file-4">
+						<file id="file-1">
 							<name>Sample.mp4</name>
 							<pathurl>file://localhost/C%3a/Users/Karma/pymiere/media/Sample.mp4</pathurl>
 							<rate>
@@ -124,8 +124,8 @@
 							<label2>Iris</label2>
 						</labels>
 					</clipitem>
-					<clipitem id="clipitem-11">
-						<masterclipid>masterclip-5</masterclipid>
+					<clipitem id="clipitem-2">
+						<masterclipid>masterclip-2</masterclipid>
 						<name>Sample1.mp4</name>
 						<enabled>TRUE</enabled>
 						<duration>622</duration>
@@ -142,7 +142,7 @@
 						<alphatype>none</alphatype>
 						<pixelaspectratio>square</pixelaspectratio>
 						<anamorphic>FALSE</anamorphic>
-						<file id="file-5">
+						<file id="file-2">
 							<name>Sample1.mp4</name>
 							<pathurl>file://localhost/C%3a/Users/Karma/pymiere/media/Sample1.mp4</pathurl>
 							<rate>
@@ -202,8 +202,8 @@
 							<label2>Iris</label2>
 						</labels>
 					</clipitem>
-					<clipitem id="clipitem-12">
-						<masterclipid>masterclip-6</masterclipid>
+					<clipitem id="clipitem-3">
+						<masterclipid>masterclip-3</masterclipid>
 						<name>Sample2.mp4</name>
 						<enabled>TRUE</enabled>
 						<duration>1714</duration>
@@ -220,7 +220,7 @@
 						<alphatype>none</alphatype>
 						<pixelaspectratio>square</pixelaspectratio>
 						<anamorphic>FALSE</anamorphic>
-						<file id="file-6">
+						<file id="file-3">
 							<name>Sample2.mp4</name>
 							<pathurl>file://localhost/C%3a/Users/Karma/pymiere/media/Sample2.mp4</pathurl>
 							<rate>
@@ -311,8 +311,8 @@
 					</group>
 				</outputs>
 				<track TL.SQTrackAudioKeyframeStyle="0" TL.SQTrackShy="0" TL.SQTrackExpandedHeight="25" TL.SQTrackExpanded="0" MZ.TrackTargeted="1" PannerCurrentValue="0.5" PannerStartKeyframe="-91445760000000000,0.5,0,0,0,0,0,0" PannerName="Balance" currentExplodedTrackIndex="0" totalExplodedTrackCount="2" premiereTrackType="Stereo">
-					<clipitem id="clipitem-13" premiereChannelType="stereo">
-						<masterclipid>masterclip-4</masterclipid>
+					<clipitem id="clipitem-4" premiereChannelType="stereo">
+						<masterclipid>masterclip-1</masterclipid>
 						<name>Sample.mp4</name>
 						<enabled>TRUE</enabled>
 						<duration>1150</duration>
@@ -326,7 +326,7 @@
 						<out>1150</out>
 						<pproTicksIn>0</pproTicksIn>
 						<pproTicksOut>11684736000000</pproTicksOut>
-						<file id="file-4"/>
+						<file id="file-1"/>
 						<sourcetrack>
 							<mediatype>audio</mediatype>
 							<trackindex>1</trackindex>
@@ -349,14 +349,14 @@
 							</effect>
 						</filter>
 						<link>
-							<linkclipref>clipitem-13</linkclipref>
+							<linkclipref>clipitem-4</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>1</trackindex>
 							<clipindex>1</clipindex>
 							<groupindex>1</groupindex>
 						</link>
 						<link>
-							<linkclipref>clipitem-16</linkclipref>
+							<linkclipref>clipitem-7</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>2</trackindex>
 							<clipindex>1</clipindex>
@@ -382,8 +382,8 @@
 							<label2>Iris</label2>
 						</labels>
 					</clipitem>
-					<clipitem id="clipitem-14" premiereChannelType="stereo">
-						<masterclipid>masterclip-5</masterclipid>
+					<clipitem id="clipitem-5" premiereChannelType="stereo">
+						<masterclipid>masterclip-2</masterclipid>
 						<name>Sample1.mp4</name>
 						<enabled>TRUE</enabled>
 						<duration>622</duration>
@@ -397,7 +397,7 @@
 						<out>622</out>
 						<pproTicksIn>0</pproTicksIn>
 						<pproTicksOut>6319918080000</pproTicksOut>
-						<file id="file-5"/>
+						<file id="file-2"/>
 						<sourcetrack>
 							<mediatype>audio</mediatype>
 							<trackindex>1</trackindex>
@@ -420,14 +420,14 @@
 							</effect>
 						</filter>
 						<link>
-							<linkclipref>clipitem-14</linkclipref>
+							<linkclipref>clipitem-5</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>1</trackindex>
 							<clipindex>2</clipindex>
 							<groupindex>1</groupindex>
 						</link>
 						<link>
-							<linkclipref>clipitem-17</linkclipref>
+							<linkclipref>clipitem-8</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>2</trackindex>
 							<clipindex>2</clipindex>
@@ -453,8 +453,8 @@
 							<label2>Iris</label2>
 						</labels>
 					</clipitem>
-					<clipitem id="clipitem-15" premiereChannelType="stereo">
-						<masterclipid>masterclip-6</masterclipid>
+					<clipitem id="clipitem-6" premiereChannelType="stereo">
+						<masterclipid>masterclip-3</masterclipid>
 						<name>Sample2.mp4</name>
 						<enabled>TRUE</enabled>
 						<duration>1714</duration>
@@ -468,7 +468,7 @@
 						<out>1714</out>
 						<pproTicksIn>0</pproTicksIn>
 						<pproTicksOut>17415336960000</pproTicksOut>
-						<file id="file-6"/>
+						<file id="file-3"/>
 						<sourcetrack>
 							<mediatype>audio</mediatype>
 							<trackindex>1</trackindex>
@@ -491,14 +491,14 @@
 							</effect>
 						</filter>
 						<link>
-							<linkclipref>clipitem-15</linkclipref>
+							<linkclipref>clipitem-6</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>1</trackindex>
 							<clipindex>3</clipindex>
 							<groupindex>1</groupindex>
 						</link>
 						<link>
-							<linkclipref>clipitem-18</linkclipref>
+							<linkclipref>clipitem-9</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>2</trackindex>
 							<clipindex>3</clipindex>
@@ -529,8 +529,8 @@
 					<outputchannelindex>1</outputchannelindex>
 				</track>
 				<track TL.SQTrackAudioKeyframeStyle="0" TL.SQTrackShy="0" TL.SQTrackExpandedHeight="25" TL.SQTrackExpanded="0" MZ.TrackTargeted="1" PannerCurrentValue="0.5" PannerStartKeyframe="-91445760000000000,0.5,0,0,0,0,0,0" PannerName="Balance" currentExplodedTrackIndex="1" totalExplodedTrackCount="2" premiereTrackType="Stereo">
-					<clipitem id="clipitem-16" premiereChannelType="stereo">
-						<masterclipid>masterclip-4</masterclipid>
+					<clipitem id="clipitem-7" premiereChannelType="stereo">
+						<masterclipid>masterclip-1</masterclipid>
 						<name>Sample.mp4</name>
 						<enabled>TRUE</enabled>
 						<duration>1150</duration>
@@ -544,7 +544,7 @@
 						<out>1150</out>
 						<pproTicksIn>0</pproTicksIn>
 						<pproTicksOut>11684736000000</pproTicksOut>
-						<file id="file-4"/>
+						<file id="file-1"/>
 						<sourcetrack>
 							<mediatype>audio</mediatype>
 							<trackindex>2</trackindex>
@@ -567,14 +567,14 @@
 							</effect>
 						</filter>
 						<link>
-							<linkclipref>clipitem-13</linkclipref>
+							<linkclipref>clipitem-4</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>1</trackindex>
 							<clipindex>1</clipindex>
 							<groupindex>1</groupindex>
 						</link>
 						<link>
-							<linkclipref>clipitem-16</linkclipref>
+							<linkclipref>clipitem-7</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>2</trackindex>
 							<clipindex>1</clipindex>
@@ -600,8 +600,8 @@
 							<label2>Iris</label2>
 						</labels>
 					</clipitem>
-					<clipitem id="clipitem-17" premiereChannelType="stereo">
-						<masterclipid>masterclip-5</masterclipid>
+					<clipitem id="clipitem-8" premiereChannelType="stereo">
+						<masterclipid>masterclip-2</masterclipid>
 						<name>Sample1.mp4</name>
 						<enabled>TRUE</enabled>
 						<duration>622</duration>
@@ -615,7 +615,7 @@
 						<out>622</out>
 						<pproTicksIn>0</pproTicksIn>
 						<pproTicksOut>6319918080000</pproTicksOut>
-						<file id="file-5"/>
+						<file id="file-2"/>
 						<sourcetrack>
 							<mediatype>audio</mediatype>
 							<trackindex>2</trackindex>
@@ -638,14 +638,14 @@
 							</effect>
 						</filter>
 						<link>
-							<linkclipref>clipitem-14</linkclipref>
+							<linkclipref>clipitem-5</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>1</trackindex>
 							<clipindex>2</clipindex>
 							<groupindex>1</groupindex>
 						</link>
 						<link>
-							<linkclipref>clipitem-17</linkclipref>
+							<linkclipref>clipitem-8</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>2</trackindex>
 							<clipindex>2</clipindex>
@@ -671,8 +671,8 @@
 							<label2>Iris</label2>
 						</labels>
 					</clipitem>
-					<clipitem id="clipitem-18" premiereChannelType="stereo">
-						<masterclipid>masterclip-6</masterclipid>
+					<clipitem id="clipitem-9" premiereChannelType="stereo">
+						<masterclipid>masterclip-3</masterclipid>
 						<name>Sample2.mp4</name>
 						<enabled>TRUE</enabled>
 						<duration>1714</duration>
@@ -686,7 +686,7 @@
 						<out>1714</out>
 						<pproTicksIn>0</pproTicksIn>
 						<pproTicksOut>17415336960000</pproTicksOut>
-						<file id="file-6"/>
+						<file id="file-3"/>
 						<sourcetrack>
 							<mediatype>audio</mediatype>
 							<trackindex>2</trackindex>
@@ -709,14 +709,14 @@
 							</effect>
 						</filter>
 						<link>
-							<linkclipref>clipitem-15</linkclipref>
+							<linkclipref>clipitem-6</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>1</trackindex>
 							<clipindex>3</clipindex>
 							<groupindex>1</groupindex>
 						</link>
 						<link>
-							<linkclipref>clipitem-18</linkclipref>
+							<linkclipref>clipitem-9</linkclipref>
 							<mediatype>audio</mediatype>
 							<trackindex>2</trackindex>
 							<clipindex>3</clipindex>
