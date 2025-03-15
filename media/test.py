@@ -155,8 +155,16 @@ def update_template_xml(template_file):
     dom = xml.dom.minidom.parseString(xml_str)
     pretty_xml = "\n".join(line for line in dom.toprettyxml(indent="  ").splitlines() if line.strip())
     
-    # Ubah self-closing tags menjadi tag terbuka dan tertutup
-    pretty_xml = re.sub(r'<(\w+)([^>]*)\s*/>', r'<\1\2></\1>', pretty_xml)
+    # Post-processing:
+    # 1. Untuk tag <file> yang kosong, pastikan self-closing: <file .../>
+    pretty_xml = re.sub(r'(<file\s+[^>]+)></file>', r'\1/>', pretty_xml)
+    # 2. Untuk tag-tag tertentu, seperti <description>, <scene>, <shottake>, <lognote>, <good>,
+    #    <originalvideofilename>, <originalaudiofilename>, ubah self-closing menjadi eksplisit:
+    pretty_xml = re.sub(r'<(description|scene|shottake|lognote|good|originalvideofilename|originalaudiofilename)\s*/>',
+                        r'<\1></\1>', pretty_xml)
+    # 3. Untuk tag-tag <lut>, <lut1>, <asc_sop>, <asc_sat>, dan <lut2> ubah self-closing menjadi eksplisit.
+    pretty_xml = re.sub(r'<(lut|lut1|asc_sop|asc_sat|lut2)\s*/>',
+                        r'<\1></\1>', pretty_xml)
     
     output_file = "updated_media.xml"
     with open(output_file, "w", encoding="utf-8") as f:
