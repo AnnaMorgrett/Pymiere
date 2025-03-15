@@ -3,5 +3,4 @@ __pycache__
 .venv
 archive
 debug
-media
 pymiere_debug.log
