@@ -27,7 +27,8 @@ class TimelineWindow(QWidget):
         super().__init__(parent)
         self.setWindowTitle("Premiere Marker Generator - Timeline")
 
-        logger.debug(f"[TimelineWindow] __init__ in {sys.executable}")
+        exe_path = os.path.abspath(sys.executable).replace("\\", "/")
+        logger.debug(f"[TimelineWindow] __init__ in {exe_path}")
         logger.debug(f"[TimelineWindow] cv2 version: {cv2.__version__}")
 
         main_layout = QHBoxLayout(self)
@@ -82,13 +83,11 @@ class TimelineWindow(QWidget):
 
     def loadData(self, results: dict, metadata: dict) -> None:
         logger.info("Loading data into TimelineWindow.")
-        # Lakukan normalisasi untuk keperluan logging
         normalized_keys = [os.path.abspath(key).replace("\\", "/") for key in results.keys()]
         logger.debug(f"[TimelineWindow] loadData: results keys={normalized_keys}")
         self.processedVideos = results
         self.video_metadata = metadata
 
-        # Urutkan video berdasarkan path yang sudah dinormalisasi
         sorted_videos = sorted(results.keys(), key=lambda p: os.path.abspath(p).replace("\\", "/"))
         self.playlist.setVideos(sorted_videos)
 
@@ -122,7 +121,6 @@ class TimelineWindow(QWidget):
         self.opencvInspector.loadVideoFile(video_path)
         self.qmediaInspector.setThreshold(self.threshold_value)
         self.playlistWidget.setCurrentRow(index)
-
 
     def onPlaylistItemClicked(self, item) -> None:
         text = item.text()

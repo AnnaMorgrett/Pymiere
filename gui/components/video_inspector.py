@@ -28,7 +28,8 @@ class QMediaVideoInspector(QWidget):
         self.setWindowTitle("Video Inspector - QMediaPlayer")
         self.resize(1000, 600)
 
-        logger.debug(f"[QMedia] __init__ in {sys.executable}")
+        exe_path = os.path.abspath(sys.executable).replace("\\", "/")
+        logger.debug(f"[QMedia] __init__ in {exe_path}")
         logger.debug(
             f"[QMedia] OpenCV version? {cv2.__version__ if 'cv2' in sys.modules else 'N/A'}"
         )
@@ -75,7 +76,6 @@ class QMediaVideoInspector(QWidget):
         self.player.playbackStateChanged.connect(self.on_playback_state_changed)
 
     def loadVideoFile(self, video_path: str, raw_data_list=None, metadata=None):
-        # Perbaiki garis miring dengan mengganti backslash menjadi forward slash
         fixed_path = os.path.abspath(video_path).replace("\\", "/")
         logger.debug(f"[QMedia] loadVideoFile called with {fixed_path}")
         logger.debug(f"[QMedia] Path exists? {os.path.exists(fixed_path)}")
@@ -189,7 +189,8 @@ class OpenCVVideoInspector(QWidget):
         super().__init__(parent)
         self.setWindowTitle("Video Inspector - OpenCV Player")
         self.resize(1000, 600)
-        logger.debug(f"[OpenCV] __init__ in {sys.executable}")
+        exe_path = os.path.abspath(sys.executable).replace("\\", "/")
+        logger.debug(f"[OpenCV] __init__ in {exe_path}")
         logger.debug(f"[OpenCV] cv2 version: {cv2.__version__}")
 
         layout = QVBoxLayout(self)
@@ -216,7 +217,6 @@ class OpenCVVideoInspector(QWidget):
         self.videoPath = ""
 
     def loadVideoFile(self, video_path: str):
-        # Perbaiki garis miring untuk tampilan log
         fixed_path = os.path.abspath(video_path).replace("\\", "/")
         logger.debug(f"[OpenCV] loadVideoFile: {fixed_path}")
         logger.debug(f"[OpenCV] Path exists? {os.path.exists(fixed_path)}")
@@ -248,7 +248,6 @@ class OpenCVVideoInspector(QWidget):
 
     def playVideo(self):
         logger.debug("[OpenCV] playVideo()")
-        # Jika capture belum ada atau sudah dilepaskan, coba muat ulang
         if not self.cap or not self.cap.isOpened():
             logger.debug("[OpenCV] Capture is not open, reloading video.")
             if self.videoPath:
