@@ -4,7 +4,8 @@ from core.logger import logger
 
 def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None):
     """
-    Generate complete timeline XML including wrapper, sequence, video/audio media, and markers.
+    Menghasilkan XML timeline lengkap (wrapper, sequence, video, audio, dan marker)
+    sesuai format Adobe Premiere.
     """
     logger.debug("Creating timeline XML with audio (Adobe Premiere format).")
     xmeml = create_wrapper()

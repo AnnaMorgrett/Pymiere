@@ -1,9 +1,13 @@
 import os
 import xml.etree.ElementTree as ET
 from core.logger import logger
-from core.xml.metadata_info import get_filename, get_abs_path, get_frame_count, get_frame_rate, get_width, get_height
+from core.xml.metadata_info import get_filename, get_abs_path, get_frame_count, get_frame_rate, get_width, get_height, seconds_to_timecode, TICKS_PER_SECOND
 
 def create_video_part(video_files, metadata_list) -> ET.Element:
+    """
+    Membuat elemen <video> yang mencakup format, codec, dan track clip video.
+    pproTicksIn dan pproTicksOut dihitung berdasarkan posisi clip (dalam detik).
+    """
     video_elem = ET.Element("video")
     format_elem = ET.SubElement(video_elem, "format")
     sample_char = ET.SubElement(format_elem, "samplecharacteristics")
@@ -52,14 +56,19 @@ def create_video_part(video_files, metadata_list) -> ET.Element:
         ET.SubElement(clipitem, "enabled").text = "TRUE"
         ET.SubElement(clipitem, "duration").text = str(duration)
         clip_rate = ET.SubElement(clipitem, "rate")
-        ET.SubElement(clip_rate, "timebase").text = str(int(get_frame_rate(meta)))
+        ET.SubElement(clip_rate, "timebase").text = str(int(ref_rate))
         ET.SubElement(clip_rate, "ntsc").text = "FALSE"
         ET.SubElement(clipitem, "start").text = str(timeline_offset)
         ET.SubElement(clipitem, "end").text = str(timeline_offset + duration)
         ET.SubElement(clipitem, "in").text = "0"
         ET.SubElement(clipitem, "out").text = str(duration)
-        ET.SubElement(clipitem, "pproTicksIn").text = "0"
-        ET.SubElement(clipitem, "pproTicksOut").text = "0"
+        # Hitung ticks untuk clip video
+        seconds_in = timeline_offset / ref_rate
+        seconds_out = (timeline_offset + duration) / ref_rate
+        ticks_in = int(seconds_in * TICKS_PER_SECOND)
+        ticks_out = int(seconds_out * TICKS_PER_SECOND)
+        ET.SubElement(clipitem, "pproTicksIn").text = str(ticks_in)
+        ET.SubElement(clipitem, "pproTicksOut").text = str(ticks_out)
         ET.SubElement(clipitem, "alphatype").text = "none"
         ET.SubElement(clipitem, "pixelaspectratio").text = "square"
         ET.SubElement(clipitem, "anamorphic").text = "FALSE"
@@ -72,10 +81,12 @@ def create_video_part(video_files, metadata_list) -> ET.Element:
         ET.SubElement(file_elem, "duration").text = str(duration)
         timecode_elem = ET.SubElement(file_elem, "timecode")
         tc_rate = ET.SubElement(timecode_elem, "rate")
-        ET.SubElement(tc_rate, "timebase").text = str(int(get_frame_rate(meta)))
+        ET.SubElement(tc_rate, "timebase").text = str(int(ref_rate))
         ET.SubElement(tc_rate, "ntsc").text = "FALSE"
-        ET.SubElement(timecode_elem, "string").text = "00:00:00:00"
-        ET.SubElement(timecode_elem, "frame").text = "0"
+        time_seconds = timeline_offset / ref_rate
+        timecode_str = seconds_to_timecode(time_seconds, ref_rate)
+        ET.SubElement(timecode_elem, "string").text = timecode_str
+        ET.SubElement(timecode_elem, "frame").text = str(timeline_offset)
         ET.SubElement(timecode_elem, "displayformat").text = "NDF"
         timeline_offset += duration
         logger.debug(f"Video part: Added clip for video {video_file} with duration {duration}.")

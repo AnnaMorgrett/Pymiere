@@ -1,9 +1,13 @@
 import os
 import xml.etree.ElementTree as ET
 from core.logger import logger
-from core.xml.metadata_info import get_filename, get_abs_path, get_frame_count, get_frame_rate
+from core.xml.metadata_info import get_filename, get_abs_path, get_frame_count, get_frame_rate, seconds_to_timecode, TICKS_PER_SECOND
 
 def create_audio_part(video_files, metadata_list) -> ET.Element:
+    """
+    Membuat elemen <audio> yang mencakup format, output, dan track clip audio.
+    Perhitungan pproTicksOut didasarkan pada posisi akhir clip (dalam detik) dikalikan TICKS_PER_SECOND.
+    """
     logger.debug("Creating audio part XML element.")
     audio_elem = ET.Element("audio")
     ET.SubElement(audio_elem, "numOutputChannels").text = "2"
@@ -46,8 +50,11 @@ def create_audio_part(video_files, metadata_list) -> ET.Element:
         ET.SubElement(clipitem, "end").text = str(timeline_offset + duration)
         ET.SubElement(clipitem, "in").text = "0"
         ET.SubElement(clipitem, "out").text = str(duration)
+        # Hitung ticks berdasarkan posisi akhir clip (dalam detik)
+        seconds_end = (timeline_offset + duration) / ref_rate
+        ticks_out = int(seconds_end * TICKS_PER_SECOND)
         ET.SubElement(clipitem, "pproTicksIn").text = "0"
-        ET.SubElement(clipitem, "pproTicksOut").text = str(11684736000000 * (i+1))
+        ET.SubElement(clipitem, "pproTicksOut").text = str(ticks_out)
         file_elem = ET.SubElement(clipitem, "file", {"id": f"file-audio-{i+1}"})
         ET.SubElement(file_elem, "name").text = get_filename(video_file)
         ET.SubElement(file_elem, "pathurl").text = get_abs_path(video_file)
@@ -59,8 +66,11 @@ def create_audio_part(video_files, metadata_list) -> ET.Element:
         tc_rate = ET.SubElement(timecode_elem, "rate")
         ET.SubElement(tc_rate, "timebase").text = str(int(ref_rate))
         ET.SubElement(tc_rate, "ntsc").text = "FALSE"
-        ET.SubElement(timecode_elem, "string").text = "00:00:00:00"
-        ET.SubElement(timecode_elem, "frame").text = "0"
+        # Hitung timecode berdasarkan timeline_offset (dalam detik)
+        time_seconds = timeline_offset / ref_rate
+        timecode_str = seconds_to_timecode(time_seconds, ref_rate)
+        ET.SubElement(timecode_elem, "string").text = timecode_str
+        ET.SubElement(timecode_elem, "frame").text = str(timeline_offset)
         ET.SubElement(timecode_elem, "displayformat").text = "NDF"
         timeline_offset += duration
         logger.debug(f"Audio part: Added clip for video {video_file} with duration {duration}.")
