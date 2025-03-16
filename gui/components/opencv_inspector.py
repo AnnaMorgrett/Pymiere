@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QL
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from core.logger import logger
-from utils.motion_file_manager import load_motion_data  # Gunakan fungsi yang sama
+from utils.motion_file_manager import load_motion_data  # Use the same function
                         
 class OpenCVVideoInspector(QWidget):
     def __init__(self, parent=None):
@@ -38,7 +38,7 @@ class OpenCVVideoInspector(QWidget):
         self.fps = 30
         self.isPlaying = False
         self.videoPath = ""
-        self.motion_data = {}  # Motion data akan disimpan di sini
+        self.motion_data = {}  # Motion data will be stored here
 
     def loadVideoFile(self, video_path: str):
         fixed_path = os.path.abspath(video_path).replace("\\", "/")
@@ -53,7 +53,7 @@ class OpenCVVideoInspector(QWidget):
         self.cap = cv2.VideoCapture(fixed_path)
         logger.debug(f"[OpenCV] After VideoCapture, isOpened? {self.cap.isOpened()}")
 
-        # Coba load motion data dengan fungsi load_motion_data()
+        # Attempt to load motion data using load_motion_data()
         loaded_motion = load_motion_data(fixed_path)
         if loaded_motion:
             logger.debug(f"[OpenCV] Motion data loaded: {len(loaded_motion)} entries.")
@@ -65,13 +65,13 @@ class OpenCVVideoInspector(QWidget):
         if self.cap.isOpened():
             fps = self.cap.get(cv2.CAP_PROP_FPS)
             self.fps = fps if fps > 0 else 30
-            self.timer.stop()  # pastikan timer berhenti
+            self.timer.stop()  # Ensure timer is stopped
             self.isPlaying = False
             self.videoLabel.setText("")
             logger.debug(f"[OpenCV] loadVideoFile success. FPS={self.fps}")
         else:
             self.videoLabel.setText("OpenCV Player (failed to load)")
-            logger.warning(f"[OpenCV] Gagal membuka video: {fixed_path}")
+            logger.warning(f"[OpenCV] Failed to open video: {fixed_path}")
 
     def playPause(self):
         if self.isPlaying:
@@ -82,7 +82,7 @@ class OpenCVVideoInspector(QWidget):
     def playVideo(self):
         logger.debug("[OpenCV] playVideo()")
         if not self.cap or not self.cap.isOpened():
-            logger.debug("[OpenCV] Capture is not open, reloading video.")
+            logger.debug("[OpenCV] Capture not open, reloading video.")
             if self.videoPath:
                 self.loadVideoFile(self.videoPath)
             else:
@@ -94,8 +94,8 @@ class OpenCVVideoInspector(QWidget):
             self.play_button.setText("Pause")
             logger.debug("[OpenCV] Video playing.")
         else:
-            logger.debug("[OpenCV] Video not opened or invalid. Show warning.")
-            QMessageBox.warning(self, "Error", "Video belum dimuat atau gagal dibuka.")
+            logger.debug("[OpenCV] Video not opened or invalid. Showing warning.")
+            QMessageBox.warning(self, "Error", "Video not loaded or failed to open.")
 
     def pauseVideo(self):
         logger.debug("[OpenCV] pauseVideo()")
@@ -128,7 +128,7 @@ class OpenCVVideoInspector(QWidget):
                         logger.debug(f"[OpenCV] Motion data for frame {current_frame}: dx={dx}, dy={dy}")
                         h, w = frame.shape[:2]
                         center = (w // 2, h // 2)
-                        scale = 20  # Sesuaikan skala jika perlu
+                        scale = 20  # Adjust scale if necessary
                         arrow_tip = (int(center[0] + dx * scale), int(center[1] + dy * scale))
                         cv2.arrowedLine(frame, center, arrow_tip, (0, 0, 255), 2)
                         cv2.putText(frame, f"dx: {dx:.2f}, dy: {dy:.2f}", (10, 30),
@@ -143,13 +143,11 @@ class OpenCVVideoInspector(QWidget):
                 bytesPerLine = ch * w
                 qImg = QImage(frame.data, w, h, bytesPerLine, QImage.Format_RGB888)
                 pixmap = QPixmap.fromImage(qImg)
-                self.videoLabel.setPixmap(
-                    pixmap.scaled(
-                        self.videoLabel.size(),
-                        Qt.KeepAspectRatio,
-                        Qt.SmoothTransformation,
-                    )
-                )
+                self.videoLabel.setPixmap(pixmap.scaled(
+                    self.videoLabel.size(),
+                    Qt.KeepAspectRatio,
+                    Qt.SmoothTransformation,
+                ))
             else:
                 logger.debug("[OpenCV] nextFrame: ret=False, stopping video.")
                 self.stopVideo()

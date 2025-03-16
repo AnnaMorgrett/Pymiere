@@ -8,24 +8,20 @@ from core.video.motion import MotionDetector
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
 
-
 class WorkerSignals(QObject):
-    progress = Signal(int, float)  # Emit progress (persentase, FPS)
-    finished = Signal(object)  # Emit hasil akhir
-    frameReady = Signal(QImage)  # Emit QImage untuk live thumbnail
-
+    progress = Signal(int, float)  # Emit progress (percentage, FPS)
+    finished = Signal(object)       # Emit final result
+    frameReady = Signal(QImage)     # Emit QImage for live thumbnail updates
 
 class VideoProcessingWorker(QRunnable):
     """
-    Worker untuk memproses video menggunakan GPU decoding (cv2.cudacodec).
-    Motion detection dilakukan per frame di GPU.
-    Untuk live thumbnail, frame terakhir didownload secara periodik (misalnya tiap 5 detik)
-    tanpa menggunakan buffer cache GPU.
+    Worker to process video using GPU decoding (cv2.cudacodec).
+    Motion detection is performed per frame on the GPU.
+    For live thumbnail, the last frame is downloaded periodically (e.g., every 5 seconds)
+    without using GPU frame cache.
     """
 
-    def __init__(
-        self, video_path: str, worker_index: int, live_thumbnail=True, live_interval=5.0
-    ) -> None:
+    def __init__(self, video_path: str, worker_index: int, live_thumbnail=True, live_interval=5.0) -> None:
         super().__init__()
         self.video_path = video_path
         self.worker_index = worker_index
@@ -35,23 +31,25 @@ class VideoProcessingWorker(QRunnable):
         self.signals = WorkerSignals()
         self.detector = MotionDetector()
         self.last_live_update = 0
+        logger.debug(f"VideoProcessingWorker initialized for video: {video_path}")
 
     def run(self) -> None:
         logger.info(f"Starting processing for video: {self.video_path}")
         try:
             gpu_reader = cv2.cudacodec.createVideoReader(self.video_path)
-            logger.info("GPU decoding diaktifkan.")
+            logger.info("GPU decoding enabled.")
 
             cap_meta = cv2.VideoCapture(self.video_path)
             total_frames = int(cap_meta.get(cv2.CAP_PROP_FRAME_COUNT))
             cap_meta.release()
             if total_frames <= 0:
                 total_frames = 1
+                logger.debug("Total frames set to 1 as metadata returned non-positive value.")
 
             frame_idx = 0
             ret, gpu_frame = gpu_reader.nextFrame()
             if not ret:
-                logger.error("Gagal membaca frame pertama dengan GPU decoding.")
+                logger.error("Failed to read first frame with GPU decoding.")
                 return
 
             frame = gpu_frame.download()
@@ -61,6 +59,7 @@ class VideoProcessingWorker(QRunnable):
             if self.live_thumbnail:
                 qimg = convert_frame_to_qimage(frame)
                 self.signals.frameReady.emit(qimg)
+                logger.debug("Live thumbnail emitted for first frame.")
 
             start_time = current_time
             processed_frames = 0
@@ -75,26 +74,28 @@ class VideoProcessingWorker(QRunnable):
                 buffer_data.append((frame_idx, dx, dy))
 
                 current_time = time.time()
-                if self.live_thumbnail and (
-                    current_time - self.last_live_update >= self.live_interval
-                ):
+                if self.live_thumbnail and (current_time - self.last_live_update >= self.live_interval):
                     qimg = convert_frame_to_qimage(frame)
                     self.signals.frameReady.emit(qimg)
                     self.last_live_update = current_time
+                    logger.debug(f"Live thumbnail updated at frame {frame_idx}.")
 
                 processed_frames += 1
                 progress = int((frame_idx / total_frames) * 100)
                 fps = processed_frames / (current_time - start_time + 1e-5)
                 self.signals.progress.emit(progress, fps)
+                logger.debug(f"Frame {frame_idx}: progress {progress}% at {fps:.2f} fps.")
                 frame_idx += 1
 
             if self.live_thumbnail:
                 qimg = convert_frame_to_qimage(frame)
                 self.signals.frameReady.emit(qimg)
+                logger.debug("Final live thumbnail emitted.")
 
             append_motion_data(self.video_path, buffer_data)
             self.signals.progress.emit(100, fps)
             self.signals.finished.emit((self.video_path, None))
+            logger.info(f"Processing finished for video: {self.video_path}")
         except Exception as e:
             logger.exception(f"Exception in processing video: {self.video_path}")
         finally:

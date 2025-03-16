@@ -4,6 +4,7 @@ from core.logger import logger
 from core.xml.metadata_info import get_filename, get_abs_path, get_frame_count, get_frame_rate
 
 def create_audio_part(video_files, metadata_list) -> ET.Element:
+    logger.debug("Creating audio part XML element.")
     audio_elem = ET.Element("audio")
     ET.SubElement(audio_elem, "numOutputChannels").text = "2"
     format_elem = ET.SubElement(audio_elem, "format")
@@ -62,5 +63,7 @@ def create_audio_part(video_files, metadata_list) -> ET.Element:
         ET.SubElement(timecode_elem, "frame").text = "0"
         ET.SubElement(timecode_elem, "displayformat").text = "NDF"
         timeline_offset += duration
+        logger.debug(f"Audio part: Added clip for video {video_file} with duration {duration}.")
     audio_elem.append(track_elem)
+    logger.debug("Audio part XML element created.")
     return audio_elem

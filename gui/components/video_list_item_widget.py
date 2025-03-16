@@ -9,7 +9,6 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QPixmap
 from PySide6.QtCore import Qt
 
-
 class VideoListItemWidget(QWidget):
     def __init__(self, thumbnail: QPixmap, text: str, parent=None):
         super().__init__(parent)
@@ -18,14 +17,14 @@ class VideoListItemWidget(QWidget):
         main_layout.setContentsMargins(5, 5, 5, 5)
         main_layout.setSpacing(10)
 
-        # Label untuk menampilkan thumbnail
+        # Label to display thumbnail
         self.thumbnailLabel = QLabel()
         self.thumbnailLabel.setAlignment(Qt.AlignCenter)
         self.thumbnailLabel.setPixmap(thumbnail)
         self.thumbnailLabel.setMinimumSize(120, 68)
         main_layout.addWidget(self.thumbnailLabel)
 
-        # Layout kanan: informasi teks & progress bar
+        # Right layout: text information & progress bar
         right_layout = QVBoxLayout()
 
         self.infoLabel = QLabel(text)
@@ -41,6 +40,6 @@ class VideoListItemWidget(QWidget):
         main_layout.addLayout(right_layout)
 
     def updateProgress(self, progress: int, fps: float):
-        """Memperbarui progress bar dan menampilkan FPS pemrosesan."""
+        """Update the progress bar and display processing FPS."""
         self.progressBar.setValue(progress)
         self.progressBar.setFormat(f"{progress}% - {fps:.2f} fps")

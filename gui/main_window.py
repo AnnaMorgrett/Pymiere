@@ -1,11 +1,10 @@
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QStackedWidget, QMenuBar, QMenu
-from PySide6.QtGui import QAction  # Perhatikan: QAction ada di QtGui
+from PySide6.QtGui import QAction  # Note: QAction is in QtGui
 from core.logger import logger
 from gui.windows.explorer import ExplorerWindow
 from gui.windows.timeline import TimelineWindow
 from gui.components.system_monitor_widget import SystemMonitorWidget
 from gui.components.about_dialog import create_about_dialog
-
 
 class MainWindow(QWidget):
     def __init__(self) -> None:
@@ -26,28 +25,29 @@ class MainWindow(QWidget):
         menu_bar.addMenu(help_menu)
         main_layout.setMenuBar(menu_bar)
 
-        # QStackedWidget untuk menampung Explorer dan Timeline
+        # QStackedWidget to hold Explorer and Timeline
         self.stack = QStackedWidget()
         main_layout.addWidget(self.stack)
 
-        # Widget system monitor (misalnya, CPU/GPU usage)
+        # System monitor widget (e.g., CPU/GPU usage)
         self.system_monitor = SystemMonitorWidget()
         main_layout.addWidget(self.system_monitor)
 
         self.setLayout(main_layout)
 
-        # Inisialisasi kedua window
+        # Initialize both windows
         self.explorerWindow = ExplorerWindow()
         self.timelineWindow = TimelineWindow()
 
-        # Ketika proses di explorer selesai, data dikirim ke timeline
+        # When processing in explorer is completed, data is sent to timeline
         self.explorerWindow.processingCompleted.connect(self.onProcessingCompleted)
 
         self.stack.addWidget(self.explorerWindow)
         self.stack.addWidget(self.timelineWindow)
 
-        # Mulai dengan explorer
+        # Start with explorer
         self.stack.setCurrentWidget(self.explorerWindow)
+        logger.debug("MainWindow initialized and explorer window set as current.")
 
     def showAboutDialog(self) -> None:
         dialog = create_about_dialog(self)

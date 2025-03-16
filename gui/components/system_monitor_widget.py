@@ -49,23 +49,24 @@ class SystemMonitorWidget(QWidget):
 
         main_layout.addStretch()
 
-        # Smoothing factor (alpha) antara 0 dan 1; nilai yang lebih kecil berarti smoothing lebih tinggi.
+        # Smoothing factor (alpha) between 0 and 1; lower value means higher smoothing.
         self.alpha = 0.2
 
-        # Nilai awal smoothed untuk CPU, GPU, dan VRAM
+        # Initial smoothed values for CPU, GPU, and VRAM
         self.smoothed_cpu = 0
         self.smoothed_gpu = 0
         self.smoothed_vram = 0
 
         self.timer = QTimer(self)
-        self.timer.setInterval(2000)
+        self.timer.setInterval(5000)
         self.timer.timeout.connect(self.update_stats)
         self.timer.start()
         self.update_stats()
+        logger.debug("SystemMonitorWidget initialized.")
 
     def update_stats(self) -> None:
         try:
-            # Dapatkan nilai baru
+            # Get new values
             new_cpu = psutil.cpu_percent(interval=0.0)
             gpus = GPUtil.getGPUs()
             if gpus:
@@ -78,7 +79,7 @@ class SystemMonitorWidget(QWidget):
                 new_vram = 0
                 total_vram = 100
 
-            # Lakukan smoothing dengan EMA
+            # Apply smoothing with EMA
             self.smoothed_cpu = self.alpha * new_cpu + (1 - self.alpha) * self.smoothed_cpu
             self.smoothed_gpu = self.alpha * new_gpu + (1 - self.alpha) * self.smoothed_gpu
             self.smoothed_vram = self.alpha * new_vram + (1 - self.alpha) * self.smoothed_vram
@@ -93,7 +94,7 @@ class SystemMonitorWidget(QWidget):
             self.vram_bar.setRange(0, total_vram)
             self.vram_bar.setValue(int(self.smoothed_vram))
         except Exception as e:
-            logger.exception("Error updating usage stats:")
+            logger.exception("Error updating system usage stats:")
             self.cpu_label.setText("CPU Err")
             self.gpu_label.setText("GPU Err")
             self.vram_label.setText("VRAM Err")

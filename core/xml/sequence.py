@@ -17,7 +17,7 @@ def create_sequence(video_files, metadata_list, timeline_name, markers=None) -> 
         "TL.SQAVDividerPosition": "0.5",
         "TL.SQHideShyTracks": "0",
         "TL.SQHeaderWidth": "236",
-        "Monitor.ProgramZoomOut": "35419991040000",  # Sesuaikan jika perlu
+        "Monitor.ProgramZoomOut": "35419991040000",  # Adjust if necessary
         "Monitor.ProgramZoomIn": "0",
         "TL.SQTimePerPixel": "0.25773657794526328",
         "MZ.EditLine": "40784808960000",
@@ -50,11 +50,11 @@ def create_sequence(video_files, metadata_list, timeline_name, markers=None) -> 
 
     if markers:
         for marker in markers:
-            # Jika marker bukan elemen XML, konversi menggunakan create_marker()
+            # If marker is not an XML element, convert using create_marker()
             if not isinstance(marker, ET.Element):
                 marker_elem = create_marker(marker)
             else:
                 marker_elem = marker
             sequence.append(marker_elem)
-    logger.debug("Sequence element created.")
+    logger.debug("Sequence XML element created.")
     return sequence

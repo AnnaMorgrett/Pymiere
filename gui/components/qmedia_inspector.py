@@ -1,3 +1,10 @@
+"""
+qmedia_inspector.py
+This module provides the QMediaVideoInspector class, which uses QMediaPlayer
+for video playback and displays a thumbnail for live preview. Debug logging is
+added throughout for tracing.
+"""
+
 import os
 import sys
 import cv2
@@ -20,7 +27,7 @@ class QMediaVideoInspector(QWidget):
 
         exe_path = os.path.abspath(sys.executable).replace("\\", "/")
         logger.debug(f"[QMedia] __init__ in {exe_path}")
-        logger.debug(f"[QMedia] OpenCV version? {cv2.__version__ if 'cv2' in sys.modules else 'N/A'}")
+        logger.debug(f"[QMedia] OpenCV version: {cv2.__version__ if 'cv2' in sys.modules else 'N/A'}")
 
         self.player = QMediaPlayer()
         self.audio_output = QAudioOutput()
@@ -61,6 +68,7 @@ class QMediaVideoInspector(QWidget):
 
         self.player.positionChanged.connect(self.on_position_changed)
         self.player.playbackStateChanged.connect(self.on_playback_state_changed)
+        logger.debug("[QMedia] QMediaVideoInspector initialized.")
 
     def loadVideoFile(self, video_path: str, raw_data_list=None, metadata=None):
         fixed_path = os.path.abspath(video_path).replace("\\", "/")
@@ -68,8 +76,8 @@ class QMediaVideoInspector(QWidget):
         logger.debug(f"[QMedia] Path exists? {os.path.exists(fixed_path)}")
         self.stopVideo()
 
-        # Coba load motion data dari file jika ada (misalnya, "Sample_motion.txt")
-        loaded_data = load_motion_data(fixed_path)  # Jika fungsi ini sudah menangani file motion
+        # Try to load motion data from file if available
+        loaded_data = load_motion_data(fixed_path)
         if loaded_data:
             logger.debug(f"[QMedia] Found motion data from file. len={len(loaded_data)}")
             self.raw_data = loaded_data
@@ -96,7 +104,8 @@ class QMediaVideoInspector(QWidget):
             )
             if not thumb.isNull():
                 logger.debug("[QMedia] Thumbnail generated successfully.")
-                self.thumbnailLabel.setPixmap(thumb)
+                # Convert QImage to QPixmap before setting it on the label
+                self.thumbnailLabel.setPixmap(QPixmap.fromImage(thumb))
                 self.thumbnailLabel.show()
             else:
                 logger.debug("[QMedia] Thumbnail generation failed.")

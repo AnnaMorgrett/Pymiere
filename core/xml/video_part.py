@@ -78,5 +78,7 @@ def create_video_part(video_files, metadata_list) -> ET.Element:
         ET.SubElement(timecode_elem, "frame").text = "0"
         ET.SubElement(timecode_elem, "displayformat").text = "NDF"
         timeline_offset += duration
+        logger.debug(f"Video part: Added clip for video {video_file} with duration {duration}.")
     video_elem.append(track_elem)
+    logger.debug("Video part XML element created.")
     return video_elem

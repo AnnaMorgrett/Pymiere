@@ -1,3 +1,9 @@
+"""
+timeline.py
+This module defines the TimelineWindow class, which displays a playlist of processed videos,
+provides video inspection via two players (QMediaPlayer and OpenCV), and allows XML marker generation.
+"""
+
 import os
 import cv2
 import sys
@@ -17,7 +23,6 @@ from core.logger import logger
 from core.xml.generator import create_timeline_xml, prettify
 from utils.motion_file_manager import load_motion_data
 from utils.file_utils import generate_thumbnail
-
 from gui.components.video_inspector import QMediaVideoInspector, OpenCVVideoInspector
 from gui.components.video_playlist import VideoPlaylist
 
@@ -33,12 +38,12 @@ class TimelineWindow(QWidget):
 
         main_layout = QHBoxLayout(self)
 
-        # Panel kiri: QListWidget untuk menampilkan playlist
+        # Left panel: QListWidget to display the video playlist
         self.playlistWidget = QListWidget()
         self.playlistWidget.itemClicked.connect(self.onPlaylistItemClicked)
         main_layout.addWidget(self.playlistWidget, 1)
 
-        # Panel kanan: QTabWidget untuk dual video inspector
+        # Right panel: QTabWidget for dual video inspectors
         rightLayout = QVBoxLayout()
         self.tabWidget = QTabWidget(self)
         self.qmediaInspector = QMediaVideoInspector(live_thumbnail=True)
@@ -47,7 +52,7 @@ class TimelineWindow(QWidget):
         self.tabWidget.addTab(self.opencvInspector, "OpenCV Player")
         rightLayout.addWidget(self.tabWidget, 5)
 
-        # Kontrol tambahan: tombol Next/Previous, slider threshold & Generate XML
+        # Additional controls: Previous/Next buttons, threshold slider, and XML generation button
         controlsLayout = QHBoxLayout()
         self.prevButton = QPushButton("Previous")
         self.prevButton.clicked.connect(self.playlistPrevious)
@@ -73,18 +78,25 @@ class TimelineWindow(QWidget):
         main_layout.addLayout(rightLayout, 3)
         self.setLayout(main_layout)
 
-        self.processedVideos = {}  # video_path -> raw_data
-        self.video_metadata = {}  # video_path -> metadata
+        # Dictionaries to store processed video data and metadata
+        self.processedVideos = {}  # video_path -> raw motion data
+        self.video_metadata = {}   # video_path -> metadata
 
+        # Initialize a video playlist
         self.playlist = VideoPlaylist()
         self.playlist.currentVideoChanged.connect(self.loadVideoFromPlaylist)
 
         self.threshold_value = 10
+        logger.debug("TimelineWindow initialized.")
 
     def loadData(self, results: dict, metadata: dict) -> None:
+        """
+        Loads processed video data and metadata into the timeline view,
+        initializes the playlist, and loads the first video.
+        """
         logger.info("Loading data into TimelineWindow.")
         normalized_keys = [os.path.abspath(key).replace("\\", "/") for key in results.keys()]
-        logger.debug(f"[TimelineWindow] loadData: results keys={normalized_keys}")
+        logger.debug(f"[TimelineWindow] loadData: results keys = {normalized_keys}")
         self.processedVideos = results
         self.video_metadata = metadata
 
@@ -113,8 +125,11 @@ class TimelineWindow(QWidget):
 
     @Slot(str, int)
     def loadVideoFromPlaylist(self, video_path: str, index: int):
+        """
+        Loads the selected video from the playlist into both video inspectors.
+        """
         fixed_video = os.path.abspath(video_path).replace("\\", "/")
-        logger.debug(f"[TimelineWindow] loadVideoFromPlaylist: {fixed_video}, index={index}")
+        logger.debug(f"[TimelineWindow] loadVideoFromPlaylist: {fixed_video}, index = {index}")
         meta = self.video_metadata.get(video_path, {})
         raw_data = self.processedVideos.get(video_path, None)
         self.qmediaInspector.loadVideoFile(video_path, raw_data, metadata=meta)
@@ -123,32 +138,49 @@ class TimelineWindow(QWidget):
         self.playlistWidget.setCurrentRow(index)
 
     def onPlaylistItemClicked(self, item) -> None:
+        """
+        Handles clicks on items in the playlist widget, setting the current video.
+        """
         text = item.text()
         logger.debug(f"[TimelineWindow] onPlaylistItemClicked: {text}")
         videos = self.playlist.getVideos()
         for idx, vp in enumerate(videos):
             if os.path.basename(vp) == text:
-                logger.debug(f"[TimelineWindow] setCurrentIndex to {idx}")
+                logger.debug(f"[TimelineWindow] Setting current index to {idx}")
                 self.playlist.setCurrentIndex(idx)
                 break
 
     def playlistNext(self):
-        logger.debug("[TimelineWindow] playlistNext()")
+        """
+        Advances to the next video in the playlist.
+        """
+        logger.debug("[TimelineWindow] playlistNext() called.")
         self.playlist.nextVideo()
 
     def playlistPrevious(self):
-        logger.debug("[TimelineWindow] playlistPrevious()")
+        """
+        Moves to the previous video in the playlist.
+        """
+        logger.debug("[TimelineWindow] playlistPrevious() called.")
         self.playlist.previousVideo()
 
     def onThresholdChanged(self, val: int) -> None:
+        """
+        Updates the threshold value for motion detection and updates the corresponding label.
+        """
         self.threshold_value = val
         self.thresholdLabel.setText(f"Threshold: {val}")
         logger.debug(f"[TimelineWindow] Threshold changed to {val}")
         self.qmediaInspector.setThreshold(val)
 
     def generateXML(self) -> None:
+        """
+        Generates an XML file containing marker data based on motion detection results.
+        Only videos with sufficient motion (based on the threshold) are included.
+        """
         if not self.processedVideos:
             QMessageBox.information(self, "No videos", "No videos processed.")
+            logger.info("XML generation aborted: no videos processed.")
             return
 
         logger.debug("[TimelineWindow] generateXML() started.")
@@ -165,6 +197,7 @@ class TimelineWindow(QWidget):
             video_files.append(abs_video)
             meta = meta_dict[video_path]
 
+            # Load motion data from file; if not available, use processed data
             motion_dict = load_motion_data(video_path)
             if not motion_dict:
                 raw_data = self.processedVideos[video_path]
@@ -172,15 +205,18 @@ class TimelineWindow(QWidget):
                     raw_data = []
                 motion_dict = {f: (dx, dy) for (f, dx, dy) in raw_data}
 
+            # Select frames where motion exceeds the threshold
             markers = [
                 f for f, (dx, dy) in motion_dict.items()
                 if abs(dx) > threshold or abs(dy) > threshold
             ]
+            # Offset markers by timeline duration of previous videos
             markers_offset = [m + timeline_offset for m in markers]
             all_markers.extend(markers_offset)
 
             timeline_offset += meta["frame_count"]
             metadata_list.append(meta)
+            logger.debug(f"Processed video {video_path}: {len(markers)} markers found.")
 
         if sorted_paths:
             sample_video = sorted_paths[0]

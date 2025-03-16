@@ -1,9 +1,8 @@
 import logging
 import os
-from config import ENABLE_LOGGING  # Impor konfigurasi
+from config import ENABLE_LOGGING  # Import configuration
 
 LOG_FILE = os.path.join(os.path.dirname(__file__), "pymiere_debug.log")
-
 
 class ThrottleFilter(logging.Filter):
     def __init__(self, interval: float = 3.0):
@@ -20,7 +19,6 @@ class ThrottleFilter(logging.Filter):
             return True
         return False
 
-
 logging.basicConfig(
     level=logging.DEBUG,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -30,9 +28,10 @@ logging.basicConfig(
     ],
 )
 
-logger = logging.getLogger("Pymiere")
+logger = logging.getLogger("PremiereMarker")
 for handler in logger.handlers:
     handler.addFilter(ThrottleFilter(3.0))
 
-# Atur logger sesuai dengan ENABLE_LOGGING
+# Set logger according to ENABLE_LOGGING
 logger.disabled = not ENABLE_LOGGING
+logger.debug("Logger initialized with level DEBUG.")
