@@ -6,7 +6,6 @@ displays a list of videos with thumbnails.
 """
 
 import os
-import cv2
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,

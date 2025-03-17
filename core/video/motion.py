@@ -1,6 +1,6 @@
 import cv2
 import cupy as cp
-from core.logger import logger
+# from core.logger import logger
 from config import GPU_CACHE_MAX_BYTES  # Import GPU cache limit from config
 from utils.gpu_frame_cache import GPUFrameCache
 

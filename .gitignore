@@ -1,7 +1,4 @@
 __pycache__
 .conda
 .venv
-archive
-debug
-pymiere_debug.log
-updated_media.xml
+

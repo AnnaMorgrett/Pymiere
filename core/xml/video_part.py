@@ -1,4 +1,4 @@
-import os
+# import os
 import xml.etree.ElementTree as ET
 from core.logger import logger
 from core.xml.metadata_info import (

@@ -1,6 +1,5 @@
 import cupy as cp
 from collections import OrderedDict
-from core.logger import logger
 
 
 class GPUFrameCache:

@@ -7,7 +7,6 @@ from core.xml.metadata_info import (
     get_frame_count,
     get_frame_rate,
     TICKS_PER_SECOND,
-    seconds_to_timecode,
 )
 from core.xml.marker import create_marker
 import uuid

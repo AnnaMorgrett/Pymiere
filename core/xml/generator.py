@@ -1,4 +1,4 @@
-from core.xml.wrapper import create_wrapper, prettify
+from core.xml.wrapper import create_wrapper
 from core.xml.sequence import create_sequence
 from core.logger import logger
 

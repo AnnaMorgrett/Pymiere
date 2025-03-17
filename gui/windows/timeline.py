@@ -18,11 +18,11 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QTabWidget,
 )
-from PySide6.QtCore import Qt, Slot, QUrl
+from PySide6.QtCore import Qt, Slot
 from core.logger import logger
-from core.xml.generator import create_timeline_xml, prettify
+from core.xml.wrapper import prettify
+from core.xml.generator import create_timeline_xml 
 from utils.motion_file_manager import load_motion_data
-from utils.file_utils import generate_thumbnail
 from gui.components.video_inspector import QMediaVideoInspector, OpenCVVideoInspector
 from gui.components.video_playlist import VideoPlaylist
 

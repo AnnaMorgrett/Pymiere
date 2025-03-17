@@ -1,19 +1,14 @@
 #!/usr/bin/env python3
 import sys
 import os
-from requirements_installer import install_missing_packages
-
-# Ensure required packages are installed
-install_missing_packages()
-
 import logging
 from core.logger import logger
-
-logger.setLevel(logging.DEBUG)  # Set log level to DEBUG
-
+from requirements_installer import install_missing_packages
 from PySide6.QtWidgets import QApplication
 from gui.main_window import MainWindow
-
+# Ensure required packages are installed
+install_missing_packages()
+logger.setLevel(logging.DEBUG)  # Set log level to DEBUG
 
 def main():
     logger.debug("Starting main() function.")
