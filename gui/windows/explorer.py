@@ -48,6 +48,7 @@ class PipelineProcessWrapper:
     """
     Wraps a multiprocessing pipeline process that performs GPU decoding and motion detection.
     """
+
     def __init__(self, video_path, live_thumbnail):
         self.video_path = video_path
         self.live_thumbnail = live_thumbnail
@@ -75,6 +76,7 @@ class ExplorerWindow(QWidget):
     Handles the selection of a folder containing videos, initiates processing for each video,
     and displays the videos with thumbnails and processing progress.
     """
+
     processingCompleted = Signal(dict, dict)  # Emits (results, metadata)
 
     def __init__(self, live_thumbnail=True, parent=None) -> None:
@@ -198,7 +200,9 @@ class ExplorerWindow(QWidget):
                     final_thumb = generate_thumbnail(video, 120, 68, last_frame=True)
                     if video in self.itemWidgets:
                         _, itemWidget = self.itemWidgets[video]
-                        itemWidget.thumbnailLabel.setPixmap(QPixmap.fromImage(final_thumb))
+                        itemWidget.thumbnailLabel.setPixmap(
+                            QPixmap.fromImage(final_thumb)
+                        )
                 else:
                     if update.get("progress") is not None:
                         self.progress_updates[video]["progress"] = update["progress"]
@@ -226,7 +230,6 @@ class ExplorerWindow(QWidget):
             self.poll_timer.stop()
             self.processingCompleted.emit(self.results, self.video_metadata)
             logger.info("All videos processed. Emitting processingCompleted signal.")
-
 
     def stopProcessing(self) -> None:
         """

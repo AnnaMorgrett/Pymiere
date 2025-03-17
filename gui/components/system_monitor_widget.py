@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QWidget, QLabel, QHBoxLayout, QProgressBar
 from PySide6.QtCore import QTimer
 from core.logger import logger
 
+
 class SystemMonitorWidget(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -80,9 +81,15 @@ class SystemMonitorWidget(QWidget):
                 total_vram = 100
 
             # Apply smoothing with EMA
-            self.smoothed_cpu = self.alpha * new_cpu + (1 - self.alpha) * self.smoothed_cpu
-            self.smoothed_gpu = self.alpha * new_gpu + (1 - self.alpha) * self.smoothed_gpu
-            self.smoothed_vram = self.alpha * new_vram + (1 - self.alpha) * self.smoothed_vram
+            self.smoothed_cpu = (
+                self.alpha * new_cpu + (1 - self.alpha) * self.smoothed_cpu
+            )
+            self.smoothed_gpu = (
+                self.alpha * new_gpu + (1 - self.alpha) * self.smoothed_gpu
+            )
+            self.smoothed_vram = (
+                self.alpha * new_vram + (1 - self.alpha) * self.smoothed_vram
+            )
 
             self.cpu_label.setText(f"CPU {self.smoothed_cpu:.0f}%")
             self.cpu_bar.setValue(int(self.smoothed_cpu))

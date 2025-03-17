@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QPixmap
 from PySide6.QtCore import Qt
 
+
 class VideoListItemWidget(QWidget):
     def __init__(self, thumbnail: QPixmap, text: str, parent=None):
         super().__init__(parent)

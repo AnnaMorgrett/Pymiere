@@ -22,6 +22,7 @@ from multiprocessing import Process, Queue
 from gui.components.video_list_item_widget import VideoListItemWidget
 from PySide6.QtCore import QBuffer, QIODevice, QByteArray
 
+
 def bytes_to_qimage(img_bytes: bytes) -> QImage:
     """Decode PNG bytes to QImage."""
     ba = QByteArray(img_bytes)
@@ -30,6 +31,7 @@ def bytes_to_qimage(img_bytes: bytes) -> QImage:
     qimg = QImage()
     qimg.load(buf, "PNG")
     return qimg
+
 
 class PipelineProcessWrapper:
     def __init__(self, video_path, live_thumbnail):
@@ -47,11 +49,14 @@ class PipelineProcessWrapper:
 
     def stop(self):
         self.process.terminate()
-        logger.debug(f"PipelineProcessWrapper: Terminated process for {self.video_path}")
+        logger.debug(
+            f"PipelineProcessWrapper: Terminated process for {self.video_path}"
+        )
 
     def join(self):
         self.process.join()
         logger.debug(f"PipelineProcessWrapper: Joined process for {self.video_path}")
+
 
 class FolderProcessorWidget(QWidget):
     from PySide6.QtCore import Signal
@@ -81,7 +86,9 @@ class FolderProcessorWidget(QWidget):
         self.overallProgressBar = QProgressBar()
         self.overallProgressBar.setRange(0, 100)
         self.overallProgressBar.setValue(0)
-        self.overallProgressBar.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self.overallProgressBar.setSizePolicy(
+            QSizePolicy.Expanding, QSizePolicy.Preferred
+        )
         progressLayout.addWidget(self.overallProgressBar, 1)
         mainLayout.addLayout(progressLayout)
 
@@ -171,7 +178,9 @@ class FolderProcessorWidget(QWidget):
                         if video in self.itemWidgets:
                             _, itemWidget = self.itemWidgets[video]
                             pixmap = QPixmap.fromImage(qimg)
-                            scaled = pixmap.scaled(120, 68, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                            scaled = pixmap.scaled(
+                                120, 68, Qt.KeepAspectRatio, Qt.SmoothTransformation
+                            )
                             itemWidget.thumbnailLabel.setPixmap(scaled)
             if video in self.itemWidgets:
                 _, itemWidget = self.itemWidgets[video]
@@ -179,12 +188,16 @@ class FolderProcessorWidget(QWidget):
                 fps_val = self.progress_updates[video]["fps"]
                 itemWidget.updateProgress(prog_val, fps_val)
             if self.progress_updates:
-                avg_progress = sum(d["progress"] for d in self.progress_updates.values()) / len(self.progress_updates)
+                avg_progress = sum(
+                    d["progress"] for d in self.progress_updates.values()
+                ) / len(self.progress_updates)
                 self.overallProgressBar.setValue(int(avg_progress))
         if len(self.results) == len(self.video_files) and self.video_files:
             self.poll_timer.stop()
             self.processingCompleted.emit(self.results, self.video_metadata)
-            logger.info("All video processing completed. Emitting processingCompleted signal.")
+            logger.info(
+                "All video processing completed. Emitting processingCompleted signal."
+            )
 
     def stopProcessing(self) -> None:
         for video, proc_wrapper in self.pipeline_processes.items():

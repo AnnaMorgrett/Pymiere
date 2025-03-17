@@ -6,6 +6,7 @@ from gui.windows.timeline import TimelineWindow
 from gui.components.system_monitor_widget import SystemMonitorWidget
 from gui.components.about_dialog import create_about_dialog
 
+
 class MainWindow(QWidget):
     def __init__(self) -> None:
         super().__init__()

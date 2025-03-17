@@ -8,10 +8,12 @@ from core.video.motion import MotionDetector
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
 
+
 class WorkerSignals(QObject):
     progress = Signal(int, float)  # Emit progress (percentage, FPS)
-    finished = Signal(object)       # Emit final result
-    frameReady = Signal(QImage)     # Emit QImage for live thumbnail updates
+    finished = Signal(object)  # Emit final result
+    frameReady = Signal(QImage)  # Emit QImage for live thumbnail updates
+
 
 class VideoProcessingWorker(QRunnable):
     """
@@ -21,7 +23,9 @@ class VideoProcessingWorker(QRunnable):
     without using GPU frame cache.
     """
 
-    def __init__(self, video_path: str, worker_index: int, live_thumbnail=True, live_interval=5.0) -> None:
+    def __init__(
+        self, video_path: str, worker_index: int, live_thumbnail=True, live_interval=5.0
+    ) -> None:
         super().__init__()
         self.video_path = video_path
         self.worker_index = worker_index
@@ -44,7 +48,9 @@ class VideoProcessingWorker(QRunnable):
             cap_meta.release()
             if total_frames <= 0:
                 total_frames = 1
-                logger.debug("Total frames set to 1 as metadata returned non-positive value.")
+                logger.debug(
+                    "Total frames set to 1 as metadata returned non-positive value."
+                )
 
             frame_idx = 0
             ret, gpu_frame = gpu_reader.nextFrame()
@@ -74,7 +80,9 @@ class VideoProcessingWorker(QRunnable):
                 buffer_data.append((frame_idx, dx, dy))
 
                 current_time = time.time()
-                if self.live_thumbnail and (current_time - self.last_live_update >= self.live_interval):
+                if self.live_thumbnail and (
+                    current_time - self.last_live_update >= self.live_interval
+                ):
                     qimg = convert_frame_to_qimage(frame)
                     self.signals.frameReady.emit(qimg)
                     self.last_live_update = current_time
@@ -84,7 +92,9 @@ class VideoProcessingWorker(QRunnable):
                 progress = int((frame_idx / total_frames) * 100)
                 fps = processed_frames / (current_time - start_time + 1e-5)
                 self.signals.progress.emit(progress, fps)
-                logger.debug(f"Frame {frame_idx}: progress {progress}% at {fps:.2f} fps.")
+                logger.debug(
+                    f"Frame {frame_idx}: progress {progress}% at {fps:.2f} fps."
+                )
                 frame_idx += 1
 
             if self.live_thumbnail:

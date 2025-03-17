@@ -18,6 +18,7 @@ from utils.motion_file_manager import load_motion_data
 from utils.file_utils import generate_thumbnail
 from config import THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT
 
+
 class QMediaVideoInspector(QWidget):
     def __init__(self, live_thumbnail=True, parent=None) -> None:
         super().__init__(parent)
@@ -27,13 +28,15 @@ class QMediaVideoInspector(QWidget):
 
         exe_path = os.path.abspath(sys.executable).replace("\\", "/")
         logger.debug(f"[QMedia] __init__ in {exe_path}")
-        logger.debug(f"[QMedia] OpenCV version: {cv2.__version__ if 'cv2' in sys.modules else 'N/A'}")
+        logger.debug(
+            f"[QMedia] OpenCV version: {cv2.__version__ if 'cv2' in sys.modules else 'N/A'}"
+        )
 
         self.player = QMediaPlayer()
         self.audio_output = QAudioOutput()
         self.player.setAudioOutput(self.audio_output)
 
-        self.container = ResponsiveVideoContainer(aspect_ratio=16/9, parent=self)
+        self.container = ResponsiveVideoContainer(aspect_ratio=16 / 9, parent=self)
         self.player.setVideoOutput(self.container.video_widget)
 
         self.thumbnailLabel = QLabel(self.container)
@@ -79,7 +82,9 @@ class QMediaVideoInspector(QWidget):
         # Try to load motion data from file if available
         loaded_data = load_motion_data(fixed_path)
         if loaded_data:
-            logger.debug(f"[QMedia] Found motion data from file. len={len(loaded_data)}")
+            logger.debug(
+                f"[QMedia] Found motion data from file. len={len(loaded_data)}"
+            )
             self.raw_data = loaded_data
         else:
             if raw_data_list:
@@ -165,6 +170,7 @@ class QMediaVideoInspector(QWidget):
     @Slot(int)
     def on_playback_state_changed(self, state):
         from PySide6.QtMultimedia import QMediaPlayer
+
         if state == QMediaPlayer.PlayingState:
             logger.debug("[QMedia] StateChanged: PlayingState")
             if self.live_thumbnail:

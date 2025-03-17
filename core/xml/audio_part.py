@@ -1,7 +1,15 @@
 import os
 import xml.etree.ElementTree as ET
 from core.logger import logger
-from core.xml.metadata_info import get_filename, get_abs_path, get_frame_count, get_frame_rate, seconds_to_timecode, TICKS_PER_SECOND
+from core.xml.metadata_info import (
+    get_filename,
+    get_abs_path,
+    get_frame_count,
+    get_frame_rate,
+    seconds_to_timecode,
+    TICKS_PER_SECOND,
+)
+
 
 def create_audio_part(video_files, metadata_list) -> ET.Element:
     """
@@ -25,20 +33,25 @@ def create_audio_part(video_files, metadata_list) -> ET.Element:
         channel = ET.SubElement(group, "channel")
         ET.SubElement(channel, "index").text = str(i)
 
-    track_elem = ET.Element("track", {
-        "TL.SQTrackAudioKeyframeStyle": "0",
-        "TL.SQTrackShy": "0",
-        "TL.SQTrackExpandedHeight": "25",
-        "TL.SQTrackExpanded": "0",
-        "MZ.TrackTargeted": "1",
-        "PannerCurrentValue": "0.5"
-    })
+    track_elem = ET.Element(
+        "track",
+        {
+            "TL.SQTrackAudioKeyframeStyle": "0",
+            "TL.SQTrackShy": "0",
+            "TL.SQTrackExpandedHeight": "25",
+            "TL.SQTrackExpanded": "0",
+            "MZ.TrackTargeted": "1",
+            "PannerCurrentValue": "0.5",
+        },
+    )
     timeline_offset = 0
     ref_rate = get_frame_rate(metadata_list[0])
     for i, video_file in enumerate(video_files):
         meta = metadata_list[i]
         duration = get_frame_count(meta)
-        clipitem = ET.SubElement(track_elem, "clipitem", {"id": f"clipitem-audio-{i+1}"})
+        clipitem = ET.SubElement(
+            track_elem, "clipitem", {"id": f"clipitem-audio-{i+1}"}
+        )
         ET.SubElement(clipitem, "masterclipid").text = f"masterclip-audio-{i+1}"
         ET.SubElement(clipitem, "name").text = get_filename(video_file)
         ET.SubElement(clipitem, "enabled").text = "TRUE"
@@ -73,7 +86,9 @@ def create_audio_part(video_files, metadata_list) -> ET.Element:
         ET.SubElement(timecode_elem, "frame").text = str(timeline_offset)
         ET.SubElement(timecode_elem, "displayformat").text = "NDF"
         timeline_offset += duration
-        logger.debug(f"Audio part: Added clip for video {video_file} with duration {duration}.")
+        logger.debug(
+            f"Audio part: Added clip for video {video_file} with duration {duration}."
+        )
     audio_elem.append(track_elem)
     logger.debug("Audio part XML element created.")
     return audio_elem

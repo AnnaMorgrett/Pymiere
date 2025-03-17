@@ -80,7 +80,7 @@ class TimelineWindow(QWidget):
 
         # Dictionaries to store processed video data and metadata
         self.processedVideos = {}  # video_path -> raw motion data
-        self.video_metadata = {}   # video_path -> metadata
+        self.video_metadata = {}  # video_path -> metadata
 
         # Initialize a video playlist
         self.playlist = VideoPlaylist()
@@ -95,12 +95,16 @@ class TimelineWindow(QWidget):
         initializes the playlist, and loads the first video.
         """
         logger.info("Loading data into TimelineWindow.")
-        normalized_keys = [os.path.abspath(key).replace("\\", "/") for key in results.keys()]
+        normalized_keys = [
+            os.path.abspath(key).replace("\\", "/") for key in results.keys()
+        ]
         logger.debug(f"[TimelineWindow] loadData: results keys = {normalized_keys}")
         self.processedVideos = results
         self.video_metadata = metadata
 
-        sorted_videos = sorted(results.keys(), key=lambda p: os.path.abspath(p).replace("\\", "/"))
+        sorted_videos = sorted(
+            results.keys(), key=lambda p: os.path.abspath(p).replace("\\", "/")
+        )
         self.playlist.setVideos(sorted_videos)
 
         self.playlistWidget.clear()
@@ -129,7 +133,9 @@ class TimelineWindow(QWidget):
         Loads the selected video from the playlist into both video inspectors.
         """
         fixed_video = os.path.abspath(video_path).replace("\\", "/")
-        logger.debug(f"[TimelineWindow] loadVideoFromPlaylist: {fixed_video}, index = {index}")
+        logger.debug(
+            f"[TimelineWindow] loadVideoFromPlaylist: {fixed_video}, index = {index}"
+        )
         meta = self.video_metadata.get(video_path, {})
         raw_data = self.processedVideos.get(video_path, None)
         self.qmediaInspector.loadVideoFile(video_path, raw_data, metadata=meta)
@@ -207,7 +213,8 @@ class TimelineWindow(QWidget):
 
             # Select frames where motion exceeds the threshold
             markers = [
-                f for f, (dx, dy) in motion_dict.items()
+                f
+                for f, (dx, dy) in motion_dict.items()
                 if abs(dx) > threshold or abs(dy) > threshold
             ]
             # Offset markers by timeline duration of previous videos
@@ -220,7 +227,9 @@ class TimelineWindow(QWidget):
 
         if sorted_paths:
             sample_video = sorted_paths[0]
-            timeline_name = os.path.basename(os.path.dirname(os.path.abspath(sample_video)))
+            timeline_name = os.path.basename(
+                os.path.dirname(os.path.abspath(sample_video))
+            )
         else:
             timeline_name = "Untitled"
 

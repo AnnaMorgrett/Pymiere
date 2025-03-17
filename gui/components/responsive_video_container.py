@@ -2,6 +2,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QSizePolicy
 from PySide6.QtCore import Qt
 from PySide6.QtMultimediaWidgets import QVideoWidget
 
+
 class ResponsiveVideoContainer(QWidget):
     """
     Responsive container mimicking the HTML responsive iframe concept.

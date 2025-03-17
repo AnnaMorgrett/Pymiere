@@ -14,6 +14,7 @@ logger.setLevel(logging.DEBUG)  # Set log level to DEBUG
 from PySide6.QtWidgets import QApplication
 from gui.main_window import MainWindow
 
+
 def main():
     logger.debug("Starting main() function.")
     app = QApplication(sys.argv)
@@ -33,6 +34,7 @@ def main():
     exit_code = app.exec()
     logger.info("Application exited.")
     sys.exit(exit_code)
+
 
 if __name__ == "__main__":
     main()

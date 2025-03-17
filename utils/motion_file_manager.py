@@ -2,6 +2,7 @@ import os
 import json
 from core.logger import logger
 
+
 def append_motion_data(video_path: str, motion_data: list):
     """
     Save motion detection data to a JSON file.
@@ -16,6 +17,7 @@ def append_motion_data(video_path: str, motion_data: list):
         logger.debug(f"Motion data successfully written to {output_file}.")
     except Exception as e:
         logger.exception("Error appending motion data to file.")
+
 
 def load_motion_data(video_path: str):
     """

@@ -10,6 +10,7 @@ frame_cache = GPUFrameCache(max_bytes=GPU_CACHE_MAX_BYTES)
 GPU_USED_ONCE = False
 CPU_USED_ONCE = False
 
+
 def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
     global GPU_USED_ONCE, CPU_USED_ONCE
     if cache_key is not None:
@@ -22,7 +23,9 @@ def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
                 CPU_USED_ONCE = True
             result = cp.asarray(frame.astype("float32"))
         else:
-            conversion_flag = cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
+            conversion_flag = (
+                cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
+            )
             if not GPU_USED_ONCE:
                 GPU_USED_ONCE = True
             gpu_frame = cv2.cuda_GpuMat()
@@ -34,12 +37,15 @@ def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
         if len(frame.shape) < 3 or frame.shape[2] == 1:
             gray = frame.astype("float32")
         else:
-            conversion_flag = cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
+            conversion_flag = (
+                cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
+            )
             gray = cv2.cvtColor(frame, conversion_flag).astype("float32")
         result = cp.asarray(gray)
     if cache_key is not None:
         frame_cache.add_frame(cache_key, result)
     return result
+
 
 def phase_correlate_gpu(A: cp.ndarray, B: cp.ndarray, eps=1e-8) -> tuple:
     F1 = cp.fft.fft2(A)
@@ -56,6 +62,7 @@ def phase_correlate_gpu(A: cp.ndarray, B: cp.ndarray, eps=1e-8) -> tuple:
     dy = peak_y - H if peak_y > H // 2 else peak_y
     # Removed verbose log for phase correlate result.
     return dx, dy
+
 
 class MotionDetector:
     def __init__(self) -> None:
