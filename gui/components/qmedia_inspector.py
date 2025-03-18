@@ -1,10 +1,3 @@
-"""
-qmedia_inspector.py
-This module provides the QMediaVideoInspector class, which uses QMediaPlayer
-for video playback and displays a thumbnail for live preview. Debug logging is
-added throughout for tracing.
-"""
-
 import os
 import sys
 import cv2
@@ -18,7 +11,6 @@ from utils.motion_file_manager import load_motion_data
 from utils.file_utils import generate_thumbnail
 from config import THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT
 
-
 class QMediaVideoInspector(QWidget):
     def __init__(self, live_thumbnail=True, parent=None) -> None:
         super().__init__(parent)
@@ -26,17 +18,11 @@ class QMediaVideoInspector(QWidget):
         self.setWindowTitle("Video Inspector - QMediaPlayer")
         self.resize(1000, 600)
 
-        exe_path = os.path.abspath(sys.executable).replace("\\", "/")
-        logger.debug(f"[QMedia] __init__ in {exe_path}")
-        logger.debug(
-            f"[QMedia] OpenCV version: {cv2.__version__ if 'cv2' in sys.modules else 'N/A'}"
-        )
-
         self.player = QMediaPlayer()
         self.audio_output = QAudioOutput()
         self.player.setAudioOutput(self.audio_output)
 
-        self.container = ResponsiveVideoContainer(aspect_ratio=16 / 9, parent=self)
+        self.container = ResponsiveVideoContainer(aspect_ratio=16/9, parent=self)
         self.player.setVideoOutput(self.container.video_widget)
 
         self.thumbnailLabel = QLabel(self.container)
@@ -74,29 +60,20 @@ class QMediaVideoInspector(QWidget):
         logger.debug("[QMedia] QMediaVideoInspector initialized.")
 
     def loadVideoFile(self, video_path: str, raw_data_list=None, metadata=None):
+        from PySide6.QtCore import QUrl
         fixed_path = os.path.abspath(video_path).replace("\\", "/")
-        logger.debug(f"[QMedia] loadVideoFile called with {fixed_path}")
-        logger.debug(f"[QMedia] Path exists? {os.path.exists(fixed_path)}")
         self.stopVideo()
-
-        # Try to load motion data from file if available
-        loaded_data = load_motion_data(fixed_path)
-        if loaded_data:
-            logger.debug(
-                f"[QMedia] Found motion data from file. len={len(loaded_data)}"
-            )
-            self.raw_data = loaded_data
+        loaded_json = load_motion_data(fixed_path)
+        if loaded_json and isinstance(loaded_json, dict):
+            motion_list = loaded_json.get("motion_data", [])
+            self.raw_data = {fr: (dx, dy) for (fr, dx, dy) in motion_list}
+            logger.debug(f"[QMedia] Found motion data. len={len(self.raw_data)}")
         else:
-            if raw_data_list:
-                logger.debug(f"[QMedia] Using raw_data_list. len={len(raw_data_list)}")
-                self.raw_data = {f: (dx, dy) for (f, dx, dy) in raw_data_list}
-            else:
-                logger.debug("[QMedia] No motion data available.")
-                self.raw_data = {}
+            logger.debug("[QMedia] No motion data available.")
+            self.raw_data = {}
 
         self.player.setSource(QUrl.fromLocalFile(fixed_path))
         self.audio_output.setVolume(1.0)
-        logger.debug(f"[QMedia] setSource to {fixed_path}")
         self.play_button.setText("Play")
         self.isPlaying = False
 
@@ -105,26 +82,22 @@ class QMediaVideoInspector(QWidget):
                 fixed_path,
                 thumb_width=THUMBNAIL_WIDTH,
                 thumb_height=THUMBNAIL_HEIGHT,
-                last_frame=False,
+                last_frame=False
             )
             if not thumb.isNull():
-                logger.debug("[QMedia] Thumbnail generated successfully.")
-                # Convert QImage to QPixmap before setting it on the label
                 self.thumbnailLabel.setPixmap(QPixmap.fromImage(thumb))
                 self.thumbnailLabel.show()
             else:
-                logger.debug("[QMedia] Thumbnail generation failed.")
                 self.thumbnailLabel.clear()
 
         if metadata and "width" in metadata and "height" in metadata:
             w = metadata["width"]
             h = metadata["height"]
-            logger.debug(f"[QMedia] Setting aspect ratio: {w}x{h}")
-            if h > 0 and w > 0:
+            if w > 0 and h > 0:
                 ratio = w / h
                 self.container.setAspectRatio(ratio)
 
-    def setThreshold(self, value: int) -> None:
+    def setThreshold(self, value: int):
         self.threshold_value = value
         logger.debug(f"[QMedia] setThreshold: {value}")
 
@@ -135,27 +108,19 @@ class QMediaVideoInspector(QWidget):
             self.playVideo()
 
     def playVideo(self) -> None:
-        logger.debug("[QMedia] playVideo()")
         self.player.play()
         self.isPlaying = True
         self.play_button.setText("Pause")
-        logger.debug("[QMedia] Video playing.")
 
     def pauseVideo(self) -> None:
-        logger.debug("[QMedia] pauseVideo()")
         self.player.pause()
         self.isPlaying = False
         self.play_button.setText("Play")
-        logger.debug("[QMedia] Video paused.")
 
     def stopVideo(self) -> None:
-        logger.debug("[QMedia] stopVideo()")
         self.player.stop()
         self.isPlaying = False
         self.play_button.setText("Play")
-        logger.debug("[QMedia] Video stopped.")
-        if self.live_thumbnail and self.thumbnailLabel.pixmap():
-            self.thumbnailLabel.show()
 
     @Slot(int)
     def on_position_changed(self, position_ms: int):
@@ -170,14 +135,9 @@ class QMediaVideoInspector(QWidget):
     @Slot(int)
     def on_playback_state_changed(self, state):
         from PySide6.QtMultimedia import QMediaPlayer
-
         if state == QMediaPlayer.PlayingState:
-            logger.debug("[QMedia] StateChanged: PlayingState")
             if self.live_thumbnail:
                 self.thumbnailLabel.hide()
-        elif state == QMediaPlayer.PausedState:
-            logger.debug("[QMedia] StateChanged: PausedState")
         elif state == QMediaPlayer.StoppedState:
-            logger.debug("[QMedia] StateChanged: StoppedState")
             if self.live_thumbnail and self.thumbnailLabel.pixmap():
                 self.thumbnailLabel.show()

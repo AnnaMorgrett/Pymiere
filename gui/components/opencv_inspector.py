@@ -1,19 +1,11 @@
 import os
 import sys
 import cv2
-from PySide6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
-    QPushButton,
-    QLabel,
-    QMessageBox,
-)
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from core.logger import logger
-from utils.motion_file_manager import load_motion_data  # Use the same function
-
+from utils.motion_file_manager import load_motion_data
 
 class OpenCVVideoInspector(QWidget):
     def __init__(self, parent=None):
@@ -46,26 +38,24 @@ class OpenCVVideoInspector(QWidget):
         self.fps = 30
         self.isPlaying = False
         self.videoPath = ""
-        self.motion_data = {}  # Motion data will be stored here
+        self.motion_data = {}
 
     def loadVideoFile(self, video_path: str):
         fixed_path = os.path.abspath(video_path).replace("\\", "/")
         logger.debug(f"[OpenCV] loadVideoFile: {fixed_path}")
-        logger.debug(f"[OpenCV] Path exists? {os.path.exists(fixed_path)}")
-
         if self.cap is not None:
-            logger.debug("[OpenCV] Releasing previous capture.")
             self.cap.release()
-
         self.videoPath = fixed_path
         self.cap = cv2.VideoCapture(fixed_path)
         logger.debug(f"[OpenCV] After VideoCapture, isOpened? {self.cap.isOpened()}")
 
-        # Attempt to load motion data using load_motion_data()
-        loaded_motion = load_motion_data(fixed_path)
-        if loaded_motion:
-            logger.debug(f"[OpenCV] Motion data loaded: {len(loaded_motion)} entries.")
-            self.motion_data = loaded_motion
+        loaded_json = load_motion_data(fixed_path)
+        if loaded_json and isinstance(loaded_json, dict):
+            # loaded_json has keys: video_path, metadata, motion_data
+            motion_list = loaded_json.get("motion_data", [])
+            # Convert list of [frame, dx, dy] to {frame: (dx, dy)} if needed
+            self.motion_data = {fr: (dx, dy) for (fr, dx, dy) in motion_list}
+            logger.debug(f"[OpenCV] Motion data loaded: {len(self.motion_data)} entries.")
         else:
             logger.debug(f"[OpenCV] No motion data found for {fixed_path}.")
             self.motion_data = {}
@@ -73,7 +63,7 @@ class OpenCVVideoInspector(QWidget):
         if self.cap.isOpened():
             fps = self.cap.get(cv2.CAP_PROP_FPS)
             self.fps = fps if fps > 0 else 30
-            self.timer.stop()  # Ensure timer is stopped
+            self.timer.stop()
             self.isPlaying = False
             self.videoLabel.setText("")
             logger.debug(f"[OpenCV] loadVideoFile success. FPS={self.fps}")
@@ -88,90 +78,59 @@ class OpenCVVideoInspector(QWidget):
             self.playVideo()
 
     def playVideo(self):
-        logger.debug("[OpenCV] playVideo()")
         if not self.cap or not self.cap.isOpened():
-            logger.debug("[OpenCV] Capture not open, reloading video.")
             if self.videoPath:
                 self.loadVideoFile(self.videoPath)
             else:
-                logger.debug("[OpenCV] No videoPath stored, cannot reload.")
+                QMessageBox.warning(self, "Error", "No video file loaded.")
+                return
         if self.cap and self.cap.isOpened():
             interval_ms = int(1000 / self.fps) if self.fps > 0 else 40
             self.timer.start(interval_ms)
             self.isPlaying = True
             self.play_button.setText("Pause")
-            logger.debug("[OpenCV] Video playing.")
         else:
-            logger.debug("[OpenCV] Video not opened or invalid. Showing warning.")
             QMessageBox.warning(self, "Error", "Video not loaded or failed to open.")
 
     def pauseVideo(self):
-        logger.debug("[OpenCV] pauseVideo()")
         self.timer.stop()
         self.isPlaying = False
         self.play_button.setText("Play")
 
     def stopVideo(self):
-        logger.debug("[OpenCV] stopVideo()")
         self.timer.stop()
         self.isPlaying = False
         self.play_button.setText("Play")
         if self.cap:
-            logger.debug("[OpenCV] Releasing capture in stopVideo().")
             self.cap.release()
             self.cap = None
         self.videoLabel.clear()
         self.videoLabel.setText("OpenCV Player")
-        logger.debug("[OpenCV] Video stopped.")
 
     def nextFrame(self):
         if self.cap and self.cap.isOpened():
             ret, frame = self.cap.read()
             if ret:
                 current_frame = int(self.cap.get(cv2.CAP_PROP_POS_FRAMES))
-                logger.debug(f"[OpenCV] Processing frame: {current_frame}")
-                if self.motion_data:
-                    if current_frame in self.motion_data:
-                        dx, dy = self.motion_data[current_frame]
-                        logger.debug(
-                            f"[OpenCV] Motion data for frame {current_frame}: dx={dx}, dy={dy}"
-                        )
-                        h, w = frame.shape[:2]
-                        center = (w // 2, h // 2)
-                        scale = 20  # Adjust scale if necessary
-                        arrow_tip = (
-                            int(center[0] + dx * scale),
-                            int(center[1] + dy * scale),
-                        )
-                        cv2.arrowedLine(frame, center, arrow_tip, (0, 0, 255), 2)
-                        cv2.putText(
-                            frame,
-                            f"dx: {dx:.2f}, dy: {dy:.2f}",
-                            (10, 30),
-                            cv2.FONT_HERSHEY_SIMPLEX,
-                            1,
-                            (0, 0, 255),
-                            2,
-                        )
-                    else:
-                        logger.debug(
-                            f"[OpenCV] No motion data for frame {current_frame}"
-                        )
-                else:
-                    logger.debug("[OpenCV] Motion data not loaded.")
-
+                if current_frame in self.motion_data:
+                    dx, dy = self.motion_data[current_frame]
+                    h, w = frame.shape[:2]
+                    center = (w // 2, h // 2)
+                    scale = 20
+                    arrow_tip = (int(center[0] + dx * scale), int(center[1] + dy * scale))
+                    cv2.arrowedLine(frame, center, arrow_tip, (0, 0, 255), 2)
+                    cv2.putText(frame, f"dx: {dx:.2f}, dy: {dy:.2f}",
+                                (10, 30), cv2.FONT_HERSHEY_SIMPLEX,
+                                1, (0, 0, 255), 2)
                 frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 h, w, ch = frame.shape
                 bytesPerLine = ch * w
                 qImg = QImage(frame.data, w, h, bytesPerLine, QImage.Format_RGB888)
                 pixmap = QPixmap.fromImage(qImg)
-                self.videoLabel.setPixmap(
-                    pixmap.scaled(
-                        self.videoLabel.size(),
-                        Qt.KeepAspectRatio,
-                        Qt.SmoothTransformation,
-                    )
-                )
+                self.videoLabel.setPixmap(pixmap.scaled(
+                    self.videoLabel.size(), 
+                    Qt.KeepAspectRatio, 
+                    Qt.SmoothTransformation
+                ))
             else:
-                logger.debug("[OpenCV] nextFrame: ret=False, stopping video.")
                 self.stopVideo()

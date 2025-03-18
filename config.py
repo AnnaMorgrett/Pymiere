@@ -1,15 +1,14 @@
 """
 config.py
 Global configuration for the Premiere Marker Generator application.
-All settings related to logging, video directories, thumbnail sizes,
-GPU cache settings, and GUI features are collected here.
+All settings related to logging, thumbnail sizes, GPU cache, and GUI features.
 """
 
 # --------------------------
 # Logging Settings
 # --------------------------
 ENABLE_LOGGING = True
-LOG_LEVEL = "DEBUG"  # Options: "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+LOG_LEVEL = "DEBUG"  # "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
 
 # --------------------------
 # Thumbnail Settings

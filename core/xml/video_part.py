@@ -1,4 +1,3 @@
-# import os
 import xml.etree.ElementTree as ET
 from core.logger import logger
 from core.xml.metadata_info import (
@@ -12,12 +11,7 @@ from core.xml.metadata_info import (
     TICKS_PER_SECOND,
 )
 
-
 def create_video_part(video_files, metadata_list) -> ET.Element:
-    """
-    Membuat elemen <video> yang mencakup format, codec, dan track clip video.
-    pproTicksIn dan pproTicksOut dihitung berdasarkan posisi clip (dalam detik).
-    """
     video_elem = ET.Element("video")
     format_elem = ET.SubElement(video_elem, "format")
     sample_char = ET.SubElement(format_elem, "samplecharacteristics")
@@ -50,15 +44,12 @@ def create_video_part(video_files, metadata_list) -> ET.Element:
     ET.SubElement(sample_char, "fielddominance").text = "none"
     ET.SubElement(sample_char, "colordepth").text = "24"
 
-    track_elem = ET.Element(
-        "track",
-        {
-            "TL.SQTrackShy": "0",
-            "TL.SQTrackExpandedHeight": "25",
-            "TL.SQTrackExpanded": "0",
-            "MZ.TrackTargeted": "1",
-        },
-    )
+    track_elem = ET.Element("track", {
+        "TL.SQTrackShy": "0",
+        "TL.SQTrackExpandedHeight": "25",
+        "TL.SQTrackExpanded": "0",
+        "MZ.TrackTargeted": "1",
+    })
     timeline_offset = 0
     for i, video_file in enumerate(video_files):
         meta = metadata_list[i]
@@ -75,7 +66,6 @@ def create_video_part(video_files, metadata_list) -> ET.Element:
         ET.SubElement(clipitem, "end").text = str(timeline_offset + duration)
         ET.SubElement(clipitem, "in").text = "0"
         ET.SubElement(clipitem, "out").text = str(duration)
-        # Hitung ticks untuk clip video
         seconds_in = timeline_offset / ref_rate
         seconds_out = (timeline_offset + duration) / ref_rate
         ticks_in = int(seconds_in * TICKS_PER_SECOND)
@@ -102,9 +92,7 @@ def create_video_part(video_files, metadata_list) -> ET.Element:
         ET.SubElement(timecode_elem, "frame").text = str(timeline_offset)
         ET.SubElement(timecode_elem, "displayformat").text = "NDF"
         timeline_offset += duration
-        logger.debug(
-            f"Video part: Added clip for video {video_file} with duration {duration}."
-        )
+        logger.debug(f"Video part: Added clip for video {video_file} with duration {duration}.")
     video_elem.append(track_elem)
     logger.debug("Video part XML element created.")
     return video_elem
