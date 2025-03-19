@@ -1,70 +1,76 @@
 import cv2
-import numpy as np
-from core.logger import logger
+import cupy as cp
+from config import GPU_CACHE_MAX_BYTES
+from utils.gpu_frame_cache import GPUFrameCache
+
+frame_cache = GPUFrameCache(max_bytes=GPU_CACHE_MAX_BYTES)
+
+GPU_USED_ONCE = False
+CPU_USED_ONCE = False
+
+
+def to_grayscale_cuda(frame, cache_key=None) -> cp.ndarray:
+    global GPU_USED_ONCE, CPU_USED_ONCE
+    if cache_key is not None:
+        cached = frame_cache.get_frame(cache_key)
+        if cached is not None:
+            return cached
+    try:
+        if len(frame.shape) < 3 or frame.shape[2] == 1:
+            CPU_USED_ONCE = True
+            result = cp.asarray(frame.astype("float32"))
+        else:
+            conversion_flag = (
+                cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
+            )
+            GPU_USED_ONCE = True
+            gpu_frame = cv2.cuda_GpuMat()
+            gpu_frame.upload(frame)
+            gpu_gray = cv2.cuda.cvtColor(gpu_frame, conversion_flag)
+            gray_np = gpu_gray.download().astype("float32")
+            result = cp.asarray(gray_np)
+    except Exception:
+        # fallback to CPU
+        if len(frame.shape) < 3 or frame.shape[2] == 1:
+            gray = frame.astype("float32")
+        else:
+            conversion_flag = (
+                cv2.COLOR_BGRA2GRAY if frame.shape[2] == 4 else cv2.COLOR_BGR2GRAY
+            )
+            gray = cv2.cvtColor(frame, conversion_flag).astype("float32")
+        result = cp.asarray(gray)
+    if cache_key is not None:
+        frame_cache.add_frame(cache_key, result)
+    return result
+
+
+def phase_correlate_gpu(A: cp.ndarray, B: cp.ndarray, eps=1e-8) -> tuple:
+    F1 = cp.fft.fft2(A)
+    F2 = cp.fft.fft2(B)
+    R = F1 * cp.conj(F2)
+    R /= cp.abs(R) + eps
+    r = cp.fft.ifft2(R)
+    r_abs = cp.abs(r)
+    max_idx = cp.argmax(r_abs)
+    H, W = r_abs.shape
+    peak_y = int(max_idx // W)
+    peak_x = int(max_idx % W)
+    dx = peak_x - W if peak_x > W // 2 else peak_x
+    dy = peak_y - H if peak_y > H // 2 else peak_y
+    return dx, dy
+
 
 class MotionDetector:
     def __init__(self) -> None:
-        self.use_gpu = False
-        if cv2.cuda.getCudaEnabledDeviceCount() > 0:
-            self.use_gpu = True
-            logger.debug("CUDA-enabled GPU detected. Using GPU mode.")
-            self.orb = cv2.cuda_ORB.create(nfeatures=500)
-            self.bf = cv2.cuda.DescriptorMatcher_createBFMatcher(cv2.NORM_HAMMING)
-            self.prev_kp = None
-            self.prev_des_gpu = None
-        else:
-            logger.warning("No CUDA devices found! Falling back to CPU mode.")
-            self.orb_cpu = cv2.ORB_create(nfeatures=500)
-            self.bf_cpu = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
-            self.prev_kp = None
-            self.prev_des = None
+        self.prev_gray = None
 
-    def initialize(self, frame):
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        if self.use_gpu:
-            gpu_gray = cv2.cuda_GpuMat()
-            gpu_gray.upload(gray)
-            kp_gpu, des_gpu = self.orb.detectAndComputeAsync(gpu_gray, None)
-            kp_cpu = self.orb.convert(kp_gpu)
-            self.prev_kp = kp_cpu
-            self.prev_des_gpu = des_gpu
-        else:
-            kp, des = self.orb_cpu.detectAndCompute(gray, None)
-            self.prev_kp = kp
-            self.prev_des = des
+    def initialize(self, frame, frame_index=None) -> None:
+        key = f"frame_{frame_index}" if frame_index is not None else None
+        self.prev_gray = to_grayscale_cuda(frame, cache_key=key)
 
-    def process_frame(self, frame):
-        dx, dy = 0, 0
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        if self.use_gpu:
-            gpu_gray = cv2.cuda_GpuMat()
-            gpu_gray.upload(gray)
-            kp_gpu, des_gpu = self.orb.detectAndComputeAsync(gpu_gray, None)
-            kp_cpu = self.orb.convert(kp_gpu)
-            if self.prev_des_gpu is not None and not self.prev_des_gpu.empty() and not des_gpu.empty():
-                matches = self.bf.match(self.prev_des_gpu, des_gpu)
-                matches = sorted(matches, key=lambda m: m.distance)
-                if len(matches) >= 10:
-                    src_pts = np.float32([self.prev_kp[m.queryIdx].pt for m in matches]).reshape(-1,1,2)
-                    dst_pts = np.float32([kp_cpu[m.trainIdx].pt for m in matches]).reshape(-1,1,2)
-                    M, _ = cv2.estimateAffinePartial2D(src_pts, dst_pts)
-                    if M is not None:
-                        dx = M[0,2]
-                        dy = M[1,2]
-            self.prev_kp = kp_cpu
-            self.prev_des_gpu = des_gpu
-        else:
-            kp, des = self.orb_cpu.detectAndCompute(gray, None)
-            if self.prev_des is not None and des is not None and len(self.prev_des) > 0 and len(des) > 0:
-                matches = self.bf_cpu.match(self.prev_des, des)
-                matches = sorted(matches, key=lambda m: m.distance)
-                if len(matches) >= 10:
-                    src_pts = np.float32([self.prev_kp[m.queryIdx].pt for m in matches]).reshape(-1,1,2)
-                    dst_pts = np.float32([kp[m.trainIdx].pt for m in matches]).reshape(-1,1,2)
-                    M, _ = cv2.estimateAffinePartial2D(src_pts, dst_pts)
-                    if M is not None:
-                        dx = M[0,2]
-                        dy = M[1,2]
-            self.prev_kp = kp
-            self.prev_des = des
-        return dx, dy
+    def process_frame(self, frame, frame_index=None) -> tuple:
+        key = f"frame_{frame_index}" if frame_index is not None else None
+        current_gray = to_grayscale_cuda(frame, cache_key=key)
+        dx, dy = phase_correlate_gpu(self.prev_gray, current_gray)
+        self.prev_gray = current_gray
+        return float(dx), float(dy)

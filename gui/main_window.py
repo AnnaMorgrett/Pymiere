@@ -1,14 +1,21 @@
 import os
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QStackedWidget, QListWidget, QHBoxLayout, QSlider, QLabel, QPushButton, QMessageBox, QMenuBar, QMenu
+import pickle
+from PySide6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QStackedWidget,
+    QMenuBar,
+    QMenu,
+    QMessageBox,
+    QFileDialog,
+)
 from PySide6.QtGui import QAction
-from PySide6.QtCore import Qt
 from core.logger import logger
-from gui.folder_processor import FolderProcessorWidget
-from gui.video_inspector import VideoInspector
-from gui.system_monitor_widget import SystemMonitorWidget
-from gui.about_dialog import create_about_dialog
-from core.xml.generator import create_timeline_xml, prettify
-from utils.motion_file_manager import load_motion_data
+from gui.windows.explorer import ExplorerWindow
+from gui.windows.timeline import TimelineWindow
+from gui.components.system_monitor_widget import SystemMonitorWidget
+from gui.components.about_dialog import create_about_dialog
+
 
 class MainWindow(QWidget):
     def __init__(self) -> None:
@@ -18,14 +25,28 @@ class MainWindow(QWidget):
         self.setMinimumSize(800, 600)
         self.resize(1000, 700)
 
-        main_layout = QVBoxLayout()
+        main_layout = QVBoxLayout(self)
 
+        # Menu Bar
         menu_bar = QMenuBar(self)
+
+        # Project menu
+        file_menu = QMenu("Project", self)
+        load_action = QAction("Load Project", self)
+        load_action.triggered.connect(self.loadProject)
+        save_action = QAction("Save Project", self)
+        save_action.triggered.connect(self.saveProject)
+        file_menu.addAction(load_action)
+        file_menu.addAction(save_action)
+        menu_bar.addMenu(file_menu)
+
+        # Help menu
         help_menu = QMenu("Help", self)
         about_action = QAction("About", self)
         about_action.triggered.connect(self.showAboutDialog)
         help_menu.addAction(about_action)
         menu_bar.addMenu(help_menu)
+
         main_layout.setMenuBar(menu_bar)
 
         self.stack = QStackedWidget()
@@ -36,132 +57,95 @@ class MainWindow(QWidget):
 
         self.setLayout(main_layout)
 
-        self.folderProcessor = FolderProcessorWidget()
-        self.folderProcessor.processingCompleted.connect(self.onProcessingCompleted)
-        self.stack.addWidget(self.folderProcessor)
+        # Inisialisasi ExplorerWindow & TimelineWindow
+        self.explorerWindow = ExplorerWindow()
+        self.timelineWindow = TimelineWindow()
 
-        self.inspectorPage = QWidget()
-        inspectorLayout = QHBoxLayout()
+        # Ketika proses di ExplorerWindow selesai, data dikirim ke TimelineWindow
+        self.explorerWindow.processingCompleted.connect(self.onProcessingCompleted)
 
-        self.videoListWidget = QListWidget()
-        self.videoListWidget.itemClicked.connect(self.loadVideoInInspector)
-        inspectorLayout.addWidget(self.videoListWidget, 1)
+        self.stack.addWidget(self.explorerWindow)
+        self.stack.addWidget(self.timelineWindow)
+        self.stack.setCurrentWidget(self.explorerWindow)
 
-        rightLayout = QVBoxLayout()
-        self.videoInspector = VideoInspector()
-        rightLayout.addWidget(self.videoInspector, 5)
-
-        thresholdLayout = QHBoxLayout()
-        self.thresholdLabel = QLabel("Threshold: 10")
-        self.thresholdSlider = QSlider(Qt.Horizontal)
-        self.thresholdSlider.setRange(0, 50)
-        self.thresholdSlider.setValue(10)
-        self.thresholdSlider.valueChanged.connect(self.onThresholdChanged)
-        thresholdLayout.addWidget(self.thresholdLabel)
-        thresholdLayout.addWidget(self.thresholdSlider)
-        rightLayout.addLayout(thresholdLayout)
-
-        self.xmlButton = QPushButton("Generate XML Markers")
-        self.xmlButton.clicked.connect(self.generateXML)
-        rightLayout.addWidget(self.xmlButton)
-
-        inspectorLayout.addLayout(rightLayout, 3)
-        self.inspectorPage.setLayout(inspectorLayout)
-        self.stack.addWidget(self.inspectorPage)
-
-        self.processedVideos = {}
-        self.video_metadata = {}
-        self.threshold_value = 10
+        logger.debug("MainWindow initialized and Explorer window set as current.")
 
     def showAboutDialog(self) -> None:
         dialog = create_about_dialog(self)
         dialog.exec()
 
     def onProcessingCompleted(self, results: dict, metadata: dict) -> None:
-        logger.info("Processing completed for all videos.")
-        self.processedVideos = results
-        self.video_metadata = metadata
-        self.videoListWidget.clear()
+        logger.info("Processing completed. Switching to Timeline view.")
+        self.timelineWindow.loadData(results, metadata)
+        self.stack.setCurrentWidget(self.timelineWindow)
 
-        sorted_videos = sorted(results.keys())
-        for vp in sorted_videos:
-            self.videoListWidget.addItem(os.path.basename(vp))
+    def loadProject(self):
+        """
+        Load Project menggunakan pickle dengan ekstensi *.pmp*.
+        File proyek akan dimuat dari lokasi yang dipilih user.
+        """
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Load Project", "", "Premiere Marker Project (*.pmp);;All Files (*)"
+        )
+        if not file_path:
+            return  # User membatalkan dialog
 
-        self.stack.setCurrentWidget(self.inspectorPage)
+        try:
+            with open(file_path, "rb") as f:
+                data = pickle.load(f)
 
-        if sorted_videos:
-            first_video = sorted_videos[0]
-            meta = self.video_metadata.get(first_video, {})
-            self.videoInspector.loadVideoFile(first_video, self.processedVideos[first_video], metadata=meta)
-            self.videoInspector.setThreshold(self.threshold_value)
-            self.videoListWidget.setCurrentRow(0)
+            # Data harus berisi "results" dan "metadata"
+            results = data.get("results", {})
+            metadata = data.get("metadata", {})
 
-    def loadVideoInInspector(self, item) -> None:
-        video_name = item.text()
-        video_path = None
-        for vp in self.processedVideos:
-            if os.path.basename(vp) == video_name:
-                video_path = vp
-                break
+            self.timelineWindow.loadData(results, metadata)
+            self.stack.setCurrentWidget(self.timelineWindow)
 
-        if video_path:
-            logger.debug(f"Loading video in QMediaPlayer: {video_path}")
-            meta = self.video_metadata.get(video_path, {})
-            self.videoInspector.loadVideoFile(video_path, self.processedVideos[video_path], metadata=meta)
-            self.videoInspector.setThreshold(self.threshold_value)
+            QMessageBox.information(
+                self, "Load Project", f"Project loaded from:\n{file_path}"
+            )
+            logger.info(f"Project loaded from {file_path}")
 
-    def onThresholdChanged(self, val: int) -> None:
-        self.threshold_value = val
-        self.thresholdLabel.setText(f"Threshold: {val}")
-        logger.debug(f"Threshold changed to {val}")
-        self.videoInspector.setThreshold(val)
+        except Exception as e:
+            logger.exception("Error loading project file.")
+            QMessageBox.critical(self, "Error", f"Failed to load project:\n{str(e)}")
 
-    def generateXML(self) -> None:
-        if not self.processedVideos:
-            QMessageBox.warning(self, "No videos", "No videos processed.")
+    def saveProject(self):
+        """
+        Save Project menggunakan pickle (format biner) dengan ekstensi *.pmp*.
+        File proyek akan disimpan di folder yang sama dengan video, dengan nama file sesuai
+        dengan nama folder tersebut.
+        """
+        # Pertama, coba ambil folder dari ExplorerWindow (misalnya atribut currentFolder)
+        folder = getattr(self.explorerWindow, "currentFolder", None)
+        if not folder and self.explorerWindow.video_files:
+            # Jika tidak ada atribut currentFolder, ambil folder dari video pertama
+            folder = os.path.dirname(self.explorerWindow.video_files[0])
+        if not folder:
+            QMessageBox.warning(
+                self, "Error", "No video folder available to save the project!"
+            )
             return
 
-        threshold = self.threshold_value
-        video_files = []
-        metadata_list = []
-        all_markers = []
-        timeline_offset = 0
+        # Gunakan nama folder tersebut sebagai nama file proyek
+        folder_name = os.path.basename(folder)
+        file_path = os.path.join(folder, f"{folder_name}.pmp")
 
-        meta_dict = self.video_metadata
-        sorted_paths = sorted(self.processedVideos.keys())
-        for video_path in sorted_paths:
-            abs_video = os.path.abspath(video_path)
-            video_files.append(abs_video)
-            meta = meta_dict[video_path]
+        try:
+            # Ambil data dari timeline (processedVideos dan video_metadata)
+            results = self.timelineWindow.processedVideos
+            metadata = self.timelineWindow.video_metadata
 
-            motion_dict = load_motion_data(video_path)
-            if not motion_dict:
-                raw_data = self.processedVideos[video_path]
-                if raw_data is None:
-                    raw_data = []
-                motion_dict = {f: (dx, dy) for (f, dx, dy) in raw_data}
+            data = {"results": results, "metadata": metadata}
 
-            markers = [f for (f, (dx, dy)) in motion_dict.items() if abs(dx) > threshold or abs(dy) > threshold]
-            markers_offset = [m + timeline_offset for m in markers]
-            all_markers.extend(markers_offset)
-            timeline_offset += meta["frame_count"]
-            metadata_list.append(meta)
+            with open(file_path, "wb") as f:
+                pickle.dump(data, f)
 
-        sample_video = sorted_paths[0]
-        timeline_name = os.path.basename(os.path.dirname(os.path.abspath(sample_video)))
+            QMessageBox.information(
+                self, "Save Project", f"Project saved to:\n{file_path}"
+            )
+            logger.info(f"Project saved to {file_path}")
 
-        xmeml = create_timeline_xml(video_files, metadata_list, timeline_name, markers=all_markers)
-        xml_str = prettify(xmeml)
-        doctype = "<!DOCTYPE xmeml>"
-        final_xml = xml_str.replace('<?xml version="1.0" encoding="UTF-8"?>',
-                                     '<?xml version="1.0" encoding="UTF-8"?>\n' + doctype,
-                                     1)
-
-        output_file = os.path.join(os.path.dirname(os.path.abspath(sample_video)), f"{timeline_name}_markers.xml")
-        output_file = os.path.normpath(output_file)
-
-        with open(output_file, "w", encoding="UTF-8") as f:
-            f.write(final_xml)
-
-        QMessageBox.information(self, "XML Generated", f"XML file '{output_file}' generated successfully!")
-        logger.info(f"XML generated: {output_file}")
+        except Exception as e:
+            logger.exception("Error saving project file.")
+            QMessageBox.critical(self, "Error", f"Failed to save project:\n{str(e)}")

@@ -1,52 +1,54 @@
 import os
+import json
+from core.logger import logger
 
-def append_motion_data(video_path: str, raw_data: list) -> None:
+
+def append_motion_data(video_path: str, motion_data: list, metadata: dict):
     """
-    Menambahkan (append) data motion (frame, dx, dy) ke file .txt di subfolder 'scan'
-    pada folder video. Jika file belum ada, file dibuat beserta header.
-    
-    Format:
-        frame,dx,dy
-        0,0.0,0.0
-        1,1.2,-0.4
+    Save motion detection data + metadata to a JSON file.
+    JSON structure:
+    {
+      "video_path": "...",
+      "metadata": {...},
+      "motion_data": [
+        [frame, dx, dy],
+        [frame, dx, dy],
         ...
+      ]
+    }
     """
-    scan_folder = os.path.join(os.path.dirname(video_path), "scan")
-    os.makedirs(scan_folder, exist_ok=True)
-    base_name = os.path.splitext(os.path.basename(video_path))[0]
-    txt_path = os.path.join(scan_folder, f"{base_name}.txt")
-    
-    mode = "a" if os.path.exists(txt_path) else "w"
-    with open(txt_path, mode, encoding="utf-8") as f:
-        if mode == "w":
-            f.write("frame,dx,dy\n")
-        for (frame_index, dx, dy) in raw_data:
-            f.write(f"{frame_index},{dx},{dy}\n")
+    try:
+        logger.debug(f"Appending motion data for video: {video_path}")
+        base, _ = os.path.splitext(video_path)
+        output_file = base + "_motion.json"
+        data_to_store = {
+            "video_path": video_path,
+            "metadata": metadata,
+            "motion_data": motion_data,
+        }
+        with open(output_file, "w", encoding="utf-8") as f:
+            json.dump(data_to_store, f)
+        logger.debug(f"Motion data successfully written to {output_file}")
+    except Exception:
+        logger.exception("Error appending motion data to file.")
 
-def load_motion_data(video_path: str) -> dict:
-    """
-    Membaca data motion dari file .txt di subfolder 'scan' pada folder video.
-    Mengembalikan dictionary {frame: (dx, dy)}. Jika file tidak ada, mengembalikan {}.
-    """
-    scan_folder = os.path.join(os.path.dirname(video_path), "scan")
-    base_name = os.path.splitext(os.path.basename(video_path))[0]
-    txt_path = os.path.join(scan_folder, f"{base_name}.txt")
 
-    if not os.path.exists(txt_path):
+def load_motion_data(video_path: str):
+    """
+    Load motion detection data (with metadata) from JSON.
+    Returns a dict with keys: video_path, metadata, motion_data.
+    """
+    try:
+        logger.debug(f"Loading motion data for video: {video_path}")
+        base, _ = os.path.splitext(video_path)
+        input_file = base + "_motion.json"
+        if not os.path.exists(input_file):
+            logger.debug(f"No motion data file found: {input_file}")
+            return {}
+        with open(input_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        logger.debug(f"Loaded motion data from {input_file}")
+        return data
+    except Exception:
+        logger.exception("Error loading motion data from file.")
         return {}
-
-    data_dict = {}
-    with open(txt_path, "r", encoding="utf-8") as f:
-        lines = f.read().splitlines()
-        # Lewati header "frame,dx,dy"
-        for line in lines[1:]:
-            parts = line.split(",")
-            if len(parts) == 3:
-                try:
-                    frame = int(parts[0])
-                    dx = float(parts[1])
-                    dy = float(parts[2])
-                    data_dict[frame] = (dx, dy)
-                except ValueError:
-                    continue
-    return data_dict
