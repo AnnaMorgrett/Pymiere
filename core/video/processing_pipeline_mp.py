@@ -10,6 +10,7 @@ from utils.motion_file_manager import append_motion_data
 _local_decode_queue = queue.Queue(maxsize=10)
 _local_process_queue = queue.Queue(maxsize=10)
 
+
 class DecodingThread(threading.Thread):
     def __init__(self, video_path):
         super().__init__()
@@ -28,12 +29,15 @@ class DecodingThread(threading.Thread):
                     break
                 _local_decode_queue.put(gpu_frame)
         except Exception:
-            logger.exception(f"MP Pipeline: Error in decoding thread for {self.video_path}")
+            logger.exception(
+                f"MP Pipeline: Error in decoding thread for {self.video_path}"
+            )
 
     def stop(self):
         self.stop_flag = True
         _local_decode_queue.put(None)
         logger.info("MP Pipeline: DecodingThread stop signal issued.")
+
 
 class ProcessingThread(threading.Thread):
     def __init__(self):
@@ -66,8 +70,11 @@ class ProcessingThread(threading.Thread):
         _local_decode_queue.put(None)
         logger.info("MP Pipeline: ProcessingThread stop signal issued.")
 
+
 class DisplayThread(threading.Thread):
-    def __init__(self, live_thumbnail, video_path, total_frames, progress_queue, metadata=None):
+    def __init__(
+        self, live_thumbnail, video_path, total_frames, progress_queue, metadata=None
+    ):
         super().__init__()
         self.live_thumbnail = live_thumbnail
         self.video_path = video_path
@@ -93,27 +100,33 @@ class DisplayThread(threading.Thread):
             self.processed_frames += 1
             progress = int((frame_index / self.total_frames) * 100)
             fps = self.processed_frames / (time.time() - self.start_time + 1e-5)
-            self.progress_queue.put({
-                "video_path": self.video_path,
-                "img_bytes": None,
-                "progress": progress,
-                "fps": fps,
-            })
+            self.progress_queue.put(
+                {
+                    "video_path": self.video_path,
+                    "img_bytes": None,
+                    "progress": progress,
+                    "fps": fps,
+                }
+            )
             frame_index += 1
 
             current_time = time.time()
-            if self.live_thumbnail and (current_time - self.last_live_update >= update_interval):
+            if self.live_thumbnail and (
+                current_time - self.last_live_update >= update_interval
+            ):
                 gpu_frame = cv2.cuda_GpuMat()
                 gpu_frame.upload(frame)
                 frame_cpu = gpu_frame.download()
                 qimg = convert_frame_to_qimage(frame_cpu)
                 img_bytes = qimage_to_bytes(qimg)
-                self.progress_queue.put({
-                    "video_path": self.video_path,
-                    "img_bytes": img_bytes,
-                    "progress": None,
-                    "fps": None,
-                })
+                self.progress_queue.put(
+                    {
+                        "video_path": self.video_path,
+                        "img_bytes": img_bytes,
+                        "progress": None,
+                        "fps": None,
+                    }
+                )
                 self.last_live_update = current_time
 
             _local_process_queue.task_done()
@@ -124,26 +137,31 @@ class DisplayThread(threading.Thread):
             frame_cpu = gpu_frame.download()
             qimg = convert_frame_to_qimage(frame_cpu)
             img_bytes = qimage_to_bytes(qimg)
-            self.progress_queue.put({
-                "video_path": self.video_path,
-                "img_bytes": img_bytes,
-                "progress": None,
-                "fps": None,
-            })
+            self.progress_queue.put(
+                {
+                    "video_path": self.video_path,
+                    "img_bytes": img_bytes,
+                    "progress": None,
+                    "fps": None,
+                }
+            )
 
         # Append motion data with metadata
         append_motion_data(self.video_path, self.buffer_data, self.metadata)
-        self.progress_queue.put({
-            "video_path": self.video_path,
-            "finished": True,
-            "motion_data": self.buffer_data,
-        })
+        self.progress_queue.put(
+            {
+                "video_path": self.video_path,
+                "finished": True,
+                "motion_data": self.buffer_data,
+            }
+        )
         logger.info(f"MP Pipeline: DisplayThread finished for {self.video_path}.")
 
     def stop(self):
         self.stop_flag = True
         _local_process_queue.put(None)
         logger.info("MP Pipeline: DisplayThread stop signal issued.")
+
 
 def run_pipeline_process(video_path, live_thumbnail, progress_queue, metadata=None):
     cap_meta = cv2.VideoCapture(video_path)
@@ -154,7 +172,9 @@ def run_pipeline_process(video_path, live_thumbnail, progress_queue, metadata=No
 
     decoding_thread = DecodingThread(video_path)
     processing_thread = ProcessingThread()
-    display_thread = DisplayThread(live_thumbnail, video_path, total_frames, progress_queue, metadata)
+    display_thread = DisplayThread(
+        live_thumbnail, video_path, total_frames, progress_queue, metadata
+    )
 
     logger.info("MP Pipeline: Starting pipeline threads.")
     decoding_thread.start()

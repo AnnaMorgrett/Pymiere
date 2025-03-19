@@ -1,10 +1,12 @@
 import cupy as cp
 from collections import OrderedDict
 
+
 class GPUFrameCache:
     """
     A simple LRU cache for GPU frames using CuPy arrays.
     """
+
     def __init__(self, max_bytes: int):
         self.max_bytes = max_bytes
         self.current_bytes = 0

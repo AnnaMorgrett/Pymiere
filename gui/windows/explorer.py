@@ -3,19 +3,30 @@ explorer.py
 Defines the ExplorerWindow class for folder selection,
 initiates video processing, and displays videos with thumbnails.
 """
+
 import os
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QListWidget, QListWidgetItem,
-    QMessageBox, QFileDialog, QSizePolicy, QLabel, QProgressBar
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QFileDialog,
+    QSizePolicy,
+    QLabel,
+    QProgressBar,
 )
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
 from core.metadata import get_media_metadata
 from core.logger import logger
-from utils.file_utils import generate_thumbnail, frames_to_hhmmss, bytes_to_qimage
+from utils.file_utils import generate_thumbnail, frames_to_hhmmss
 from PySide6.QtCore import QThreadPool
 from gui.components.video_list_item_widget import VideoListItemWidget
 from core.video.processing import VideoProcessingWorker
+
 
 class ExplorerWindow(QWidget):
     processingCompleted = Signal(dict, dict)
@@ -43,7 +54,9 @@ class ExplorerWindow(QWidget):
         self.overallProgressBar = QProgressBar()
         self.overallProgressBar.setRange(0, 100)
         self.overallProgressBar.setValue(0)
-        self.overallProgressBar.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self.overallProgressBar.setSizePolicy(
+            QSizePolicy.Expanding, QSizePolicy.Preferred
+        )
         progress_layout.addWidget(self.overallProgressBar, 1)
         main_layout.addLayout(progress_layout)
 
@@ -78,7 +91,7 @@ class ExplorerWindow(QWidget):
                 self,
                 "Load Existing Data",
                 "Found motion data file(s). Do you want to load existing data?",
-                QMessageBox.Yes | QMessageBox.No
+                QMessageBox.Yes | QMessageBox.No,
             )
             if response == QMessageBox.Yes:
                 # Di sini seharusnya Anda membaca setiap file JSON dan mengumpulkannya
@@ -88,7 +101,9 @@ class ExplorerWindow(QWidget):
                 for f in os.listdir(folder):
                     if f.lower().endswith(".mp4"):
                         video_path = os.path.join(folder, f)
-                        data = __import__("utils.motion_file_manager", fromlist=["load_motion_data"]).load_motion_data(video_path)
+                        data = __import__(
+                            "utils.motion_file_manager", fromlist=["load_motion_data"]
+                        ).load_motion_data(video_path)
                         if data:
                             loaded_results[video_path] = data.get("motion_data", [])
                             loaded_metadata[video_path] = data.get("metadata", {})
@@ -96,7 +111,8 @@ class ExplorerWindow(QWidget):
                 return
 
         files = [
-            os.path.join(folder, f) for f in os.listdir(folder)
+            os.path.join(folder, f)
+            for f in os.listdir(folder)
             if f.lower().endswith(".mp4")
         ]
         if not files:
@@ -138,7 +154,7 @@ class ExplorerWindow(QWidget):
                 worker_index=i,
                 metadata=self.video_metadata[video],
                 live_thumbnail=self.live_thumbnail,
-                live_interval=5.0
+                live_interval=5.0,
             )
             worker.signals.progress.connect(self.onWorkerProgress)
             worker.signals.finished.connect(self.onWorkerFinished)

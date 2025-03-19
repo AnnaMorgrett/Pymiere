@@ -1,6 +1,7 @@
 from PySide6.QtCore import QObject, Signal
 from core.logger import logger
 
+
 class VideoPlaylist(QObject):
     currentVideoChanged = Signal(str, int)
 
@@ -13,7 +14,9 @@ class VideoPlaylist(QObject):
         self.videos = videos
         self.currentIndex = 0
         if self.videos:
-            logger.debug(f"[Playlist] setVideos: {len(self.videos)} video(s). Current=0")
+            logger.debug(
+                f"[Playlist] setVideos: {len(self.videos)} video(s). Current=0"
+            )
             self.currentVideoChanged.emit(self.getCurrentVideo(), self.currentIndex)
         else:
             logger.debug("[Playlist] setVideos: empty list.")

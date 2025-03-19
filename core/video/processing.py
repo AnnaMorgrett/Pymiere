@@ -7,15 +7,24 @@ from core.video.motion import MotionDetector
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
 
+
 class WorkerSignals(QObject):
     # Sinyal progress sekarang membawa video_path, progress percentage, dan fps.
     progress = Signal(str, int, float)  # (video_path, progress, fps)
-    finished = Signal(object)           # (video_path, None)
+    finished = Signal(object)  # (video_path, None)
     # Sinyal frameReady membawa video_path dan QImage (untuk live thumbnail)
     frameReady = Signal(str, QImage)
 
+
 class VideoProcessingWorker(QRunnable):
-    def __init__(self, video_path: str, worker_index: int, metadata: dict, live_thumbnail=True, live_interval=5.0) -> None:
+    def __init__(
+        self,
+        video_path: str,
+        worker_index: int,
+        metadata: dict,
+        live_thumbnail=True,
+        live_interval=5.0,
+    ) -> None:
         super().__init__()
         self.video_path = video_path
         self.worker_index = worker_index
@@ -68,7 +77,9 @@ class VideoProcessingWorker(QRunnable):
                 buffer_data.append((frame_idx, dx, dy))
 
                 current_time = time.time()
-                if self.live_thumbnail and (current_time - self.last_live_update >= self.live_interval):
+                if self.live_thumbnail and (
+                    current_time - self.last_live_update >= self.live_interval
+                ):
                     qimg = convert_frame_to_qimage(frame)
                     self.signals.frameReady.emit(self.video_path, qimg)
                     self.last_live_update = current_time
@@ -78,7 +89,9 @@ class VideoProcessingWorker(QRunnable):
                 progress = int((frame_idx / total_frames) * 100)
                 fps = processed_frames / (current_time - start_time + 1e-5)
                 self.signals.progress.emit(self.video_path, progress, fps)
-                logger.debug(f"Frame {frame_idx}: progress {progress}% at {fps:.2f} fps.")
+                logger.debug(
+                    f"Frame {frame_idx}: progress {progress}% at {fps:.2f} fps."
+                )
                 frame_idx += 1
 
             if self.live_thumbnail:
@@ -90,7 +103,7 @@ class VideoProcessingWorker(QRunnable):
             self.signals.progress.emit(self.video_path, 100, fps)
             self.signals.finished.emit((self.video_path, None))
             logger.info(f"Processing finished for video: {self.video_path}")
-        except Exception as e:
+        except Exception:
             logger.exception(f"Exception in processing video: {self.video_path}")
         finally:
             logger.info(f"Finished processing for video: {self.video_path}")

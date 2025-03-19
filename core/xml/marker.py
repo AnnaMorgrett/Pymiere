@@ -1,5 +1,6 @@
 import xml.etree.ElementTree as ET
 
+
 def create_marker(marker_time, comment="", name="", out_value="-1") -> ET.Element:
     marker_elem = ET.Element("marker")
     marker_elem_comment = ET.SubElement(marker_elem, "comment")

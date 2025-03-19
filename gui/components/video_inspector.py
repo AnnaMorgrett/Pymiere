@@ -2,6 +2,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QTabWidget
 from gui.components.opencv_inspector import OpenCVVideoInspector
 from gui.components.qmedia_inspector import QMediaVideoInspector
 
+
 class VideoInspector(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)

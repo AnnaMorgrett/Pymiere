@@ -1,19 +1,27 @@
 import os
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QListWidget, QListWidgetItem,
-    QMessageBox, QFileDialog, QSizePolicy, QLabel, QProgressBar
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QFileDialog,
+    QSizePolicy,
+    QLabel,
+    QProgressBar,
 )
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtGui import QPixmap
-from multiprocessing import Process, Queue
-
 from core.logger import logger
 from core.metadata import get_media_metadata
-from utils.file_utils import generate_thumbnail, frames_to_hhmmss, bytes_to_qimage
+from utils.file_utils import generate_thumbnail, frames_to_hhmmss
 from core.video.processing import VideoProcessingWorker
 from PySide6.QtCore import QThreadPool
 
 from gui.components.video_list_item_widget import VideoListItemWidget
+
 
 class FolderProcessorWidget(QWidget):
     processingCompleted = Signal(dict, dict)
@@ -41,7 +49,9 @@ class FolderProcessorWidget(QWidget):
         self.overallProgressBar = QProgressBar()
         self.overallProgressBar.setRange(0, 100)
         self.overallProgressBar.setValue(0)
-        self.overallProgressBar.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self.overallProgressBar.setSizePolicy(
+            QSizePolicy.Expanding, QSizePolicy.Preferred
+        )
         progressLayout.addWidget(self.overallProgressBar, 1)
         mainLayout.addLayout(progressLayout)
 
@@ -78,7 +88,7 @@ class FolderProcessorWidget(QWidget):
                 self,
                 "Load Existing Data",
                 "Found motion data file(s). Do you want to load existing data?",
-                QMessageBox.Yes | QMessageBox.No
+                QMessageBox.Yes | QMessageBox.No,
             )
             if response == QMessageBox.Yes:
                 # In a real app, you'd load the JSON for each .mp4, gather them into results
@@ -131,7 +141,7 @@ class FolderProcessorWidget(QWidget):
                 worker_index=i,
                 metadata=self.video_metadata[video],
                 live_thumbnail=self.live_thumbnail,
-                live_interval=5.0
+                live_interval=5.0,
             )
             worker.signals.progress.connect(self.onWorkerProgress)
             worker.signals.finished.connect(self.onWorkerFinished)
@@ -155,7 +165,9 @@ class FolderProcessorWidget(QWidget):
         logger.debug(f"Worker finished for {video_path}")
         # The motion.json is already saved. If needed, we can load it again
         # or simply mark that the video is done.
-        self.results[video_path] = []  # We don't have the data directly, but it's in the JSON
+        self.results[video_path] = (
+            []
+        )  # We don't have the data directly, but it's in the JSON
 
         if len(self.results) == len(self.video_files):
             self.poll_timer.stop()

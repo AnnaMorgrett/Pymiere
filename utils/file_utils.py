@@ -3,20 +3,27 @@ from PySide6.QtCore import QBuffer, QIODevice, QByteArray
 import cv2
 from core.logger import logger
 
+
 def convert_frame_to_qimage(frame) -> QImage:
     try:
         if frame.ndim == 2:  # Grayscale
             height, width = frame.shape
             bytes_per_line = width
-            qimg = QImage(frame.data, width, height, bytes_per_line, QImage.Format_Grayscale8)
+            qimg = QImage(
+                frame.data, width, height, bytes_per_line, QImage.Format_Grayscale8
+            )
         elif frame.shape[2] == 3:  # BGR
             height, width, channel = frame.shape
             bytes_per_line = 3 * width
-            qimg = QImage(frame.data, width, height, bytes_per_line, QImage.Format_RGB888).rgbSwapped()
+            qimg = QImage(
+                frame.data, width, height, bytes_per_line, QImage.Format_RGB888
+            ).rgbSwapped()
         elif frame.shape[2] == 4:  # BGRA
             height, width, channel = frame.shape
             bytes_per_line = 4 * width
-            qimg = QImage(frame.data, width, height, bytes_per_line, QImage.Format_ARGB32)
+            qimg = QImage(
+                frame.data, width, height, bytes_per_line, QImage.Format_ARGB32
+            )
         else:
             qimg = QImage()
         return qimg
@@ -24,7 +31,10 @@ def convert_frame_to_qimage(frame) -> QImage:
         logger.exception("Error converting frame to QImage.")
         return QImage()
 
-def generate_thumbnail(video_path: str, thumb_width: int, thumb_height: int, last_frame: bool = False) -> QImage:
+
+def generate_thumbnail(
+    video_path: str, thumb_width: int, thumb_height: int, last_frame: bool = False
+) -> QImage:
     try:
         cap = cv2.VideoCapture(video_path)
         if not cap.isOpened():
@@ -48,6 +58,7 @@ def generate_thumbnail(video_path: str, thumb_width: int, thumb_height: int, las
         logger.exception("Error generating thumbnail.")
         return QImage()
 
+
 def frames_to_hhmmss(frame_count: int, frame_rate: float) -> str:
     try:
         seconds = frame_count / frame_rate
@@ -59,11 +70,13 @@ def frames_to_hhmmss(frame_count: int, frame_rate: float) -> str:
         logger.exception("Error converting frames to HH:MM:SS.")
         return "00:00:00"
 
+
 def qimage_to_bytes(qimg: QImage) -> bytes:
     buf = QBuffer()
     buf.open(QIODevice.WriteOnly)
     qimg.save(buf, "PNG")
     return bytes(buf.data())
+
 
 def bytes_to_qimage(img_bytes: bytes) -> QImage:
     ba = QByteArray(img_bytes)

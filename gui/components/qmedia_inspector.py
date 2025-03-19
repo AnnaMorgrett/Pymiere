@@ -1,8 +1,6 @@
 import os
-import sys
-import cv2
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel
-from PySide6.QtCore import Qt, QUrl, Slot
+from PySide6.QtCore import Qt, Slot
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from PySide6.QtGui import QPixmap
 from gui.components.responsive_video_container import ResponsiveVideoContainer
@@ -10,6 +8,7 @@ from core.logger import logger
 from utils.motion_file_manager import load_motion_data
 from utils.file_utils import generate_thumbnail
 from config import THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT
+
 
 class QMediaVideoInspector(QWidget):
     def __init__(self, live_thumbnail=True, parent=None) -> None:
@@ -22,7 +21,7 @@ class QMediaVideoInspector(QWidget):
         self.audio_output = QAudioOutput()
         self.player.setAudioOutput(self.audio_output)
 
-        self.container = ResponsiveVideoContainer(aspect_ratio=16/9, parent=self)
+        self.container = ResponsiveVideoContainer(aspect_ratio=16 / 9, parent=self)
         self.player.setVideoOutput(self.container.video_widget)
 
         self.thumbnailLabel = QLabel(self.container)
@@ -61,6 +60,7 @@ class QMediaVideoInspector(QWidget):
 
     def loadVideoFile(self, video_path: str, raw_data_list=None, metadata=None):
         from PySide6.QtCore import QUrl
+
         fixed_path = os.path.abspath(video_path).replace("\\", "/")
         self.stopVideo()
         loaded_json = load_motion_data(fixed_path)
@@ -82,7 +82,7 @@ class QMediaVideoInspector(QWidget):
                 fixed_path,
                 thumb_width=THUMBNAIL_WIDTH,
                 thumb_height=THUMBNAIL_HEIGHT,
-                last_frame=False
+                last_frame=False,
             )
             if not thumb.isNull():
                 self.thumbnailLabel.setPixmap(QPixmap.fromImage(thumb))
@@ -135,6 +135,7 @@ class QMediaVideoInspector(QWidget):
     @Slot(int)
     def on_playback_state_changed(self, state):
         from PySide6.QtMultimedia import QMediaPlayer
+
         if state == QMediaPlayer.PlayingState:
             if self.live_thumbnail:
                 self.thumbnailLabel.hide()

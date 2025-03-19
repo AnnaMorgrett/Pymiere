@@ -3,10 +3,12 @@ import subprocess
 import pkg_resources
 import os
 
+
 def install_missing_packages():
     logger = None
     try:
         import logging
+
         logger = logging.getLogger("Installer")
     except Exception:
         pass
@@ -22,7 +24,9 @@ def install_missing_packages():
     with open(requirements_path, "r", encoding="utf-8") as req_file:
         required = req_file.read().splitlines()
     # Remove empty lines and comments
-    required = [pkg.strip() for pkg in required if pkg.strip() and not pkg.startswith("#")]
+    required = [
+        pkg.strip() for pkg in required if pkg.strip() and not pkg.startswith("#")
+    ]
 
     installed = {pkg.key for pkg in pkg_resources.working_set}
 

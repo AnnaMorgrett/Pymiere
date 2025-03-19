@@ -2,6 +2,7 @@ import os
 from pymediainfo import MediaInfo
 from core.logger import logger
 
+
 def get_media_metadata(filepath: str) -> dict:
     normalized_filepath = os.path.normpath(filepath).replace("\\", "/")
     logger.debug(f"Extracting metadata for {normalized_filepath}")

@@ -11,6 +11,7 @@ from gui.main_window import MainWindow
 install_missing_packages()
 logger.setLevel(logging.DEBUG)  # Set log level to DEBUG
 
+
 def main():
     logger.debug("Starting main() function.")
     app = QApplication(sys.argv)
@@ -30,6 +31,7 @@ def main():
     exit_code = app.exec()
     logger.info("Application exited.")
     sys.exit(exit_code)
+
 
 if __name__ == "__main__":
     main()

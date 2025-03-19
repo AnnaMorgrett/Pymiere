@@ -1,10 +1,13 @@
-import sys
 import os
-import logging
 import pickle
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QStackedWidget, QMenuBar, QMenu,
-    QMessageBox, QFileDialog
+    QWidget,
+    QVBoxLayout,
+    QStackedWidget,
+    QMenuBar,
+    QMenu,
+    QMessageBox,
+    QFileDialog,
 )
 from PySide6.QtGui import QAction
 from core.logger import logger
@@ -12,6 +15,7 @@ from gui.windows.explorer import ExplorerWindow
 from gui.windows.timeline import TimelineWindow
 from gui.components.system_monitor_widget import SystemMonitorWidget
 from gui.components.about_dialog import create_about_dialog
+
 
 class MainWindow(QWidget):
     def __init__(self) -> None:
@@ -81,10 +85,7 @@ class MainWindow(QWidget):
         File proyek akan dimuat dari lokasi yang dipilih user.
         """
         file_path, _ = QFileDialog.getOpenFileName(
-            self,
-            "Load Project",
-            "",
-            "Premiere Marker Project (*.pmp);;All Files (*)"
+            self, "Load Project", "", "Premiere Marker Project (*.pmp);;All Files (*)"
         )
         if not file_path:
             return  # User membatalkan dialog
@@ -100,7 +101,9 @@ class MainWindow(QWidget):
             self.timelineWindow.loadData(results, metadata)
             self.stack.setCurrentWidget(self.timelineWindow)
 
-            QMessageBox.information(self, "Load Project", f"Project loaded from:\n{file_path}")
+            QMessageBox.information(
+                self, "Load Project", f"Project loaded from:\n{file_path}"
+            )
             logger.info(f"Project loaded from {file_path}")
 
         except Exception as e:
@@ -119,7 +122,9 @@ class MainWindow(QWidget):
             # Jika tidak ada atribut currentFolder, ambil folder dari video pertama
             folder = os.path.dirname(self.explorerWindow.video_files[0])
         if not folder:
-            QMessageBox.warning(self, "Error", "No video folder available to save the project!")
+            QMessageBox.warning(
+                self, "Error", "No video folder available to save the project!"
+            )
             return
 
         # Gunakan nama folder tersebut sebagai nama file proyek
@@ -131,15 +136,14 @@ class MainWindow(QWidget):
             results = self.timelineWindow.processedVideos
             metadata = self.timelineWindow.video_metadata
 
-            data = {
-                "results": results,
-                "metadata": metadata
-            }
+            data = {"results": results, "metadata": metadata}
 
             with open(file_path, "wb") as f:
                 pickle.dump(data, f)
 
-            QMessageBox.information(self, "Save Project", f"Project saved to:\n{file_path}")
+            QMessageBox.information(
+                self, "Save Project", f"Project saved to:\n{file_path}"
+            )
             logger.info(f"Project saved to {file_path}")
 
         except Exception as e:

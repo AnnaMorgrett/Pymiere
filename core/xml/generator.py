@@ -2,6 +2,7 @@ from core.xml.wrapper import create_wrapper
 from core.xml.sequence import create_sequence
 from core.logger import logger
 
+
 def create_timeline_xml(video_files, metadata_list, timeline_name, markers=None):
     logger.debug("Creating timeline XML with audio (Adobe Premiere format).")
     xmeml = create_wrapper()

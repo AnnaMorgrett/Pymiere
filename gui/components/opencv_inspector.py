@@ -1,11 +1,19 @@
 import os
 import sys
 import cv2
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
+from PySide6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
+    QLabel,
+    QMessageBox,
+)
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from core.logger import logger
 from utils.motion_file_manager import load_motion_data
+
 
 class OpenCVVideoInspector(QWidget):
     def __init__(self, parent=None):
@@ -55,7 +63,9 @@ class OpenCVVideoInspector(QWidget):
             motion_list = loaded_json.get("motion_data", [])
             # Convert list of [frame, dx, dy] to {frame: (dx, dy)} if needed
             self.motion_data = {fr: (dx, dy) for (fr, dx, dy) in motion_list}
-            logger.debug(f"[OpenCV] Motion data loaded: {len(self.motion_data)} entries.")
+            logger.debug(
+                f"[OpenCV] Motion data loaded: {len(self.motion_data)} entries."
+            )
         else:
             logger.debug(f"[OpenCV] No motion data found for {fixed_path}.")
             self.motion_data = {}
@@ -117,20 +127,31 @@ class OpenCVVideoInspector(QWidget):
                     h, w = frame.shape[:2]
                     center = (w // 2, h // 2)
                     scale = 20
-                    arrow_tip = (int(center[0] + dx * scale), int(center[1] + dy * scale))
+                    arrow_tip = (
+                        int(center[0] + dx * scale),
+                        int(center[1] + dy * scale),
+                    )
                     cv2.arrowedLine(frame, center, arrow_tip, (0, 0, 255), 2)
-                    cv2.putText(frame, f"dx: {dx:.2f}, dy: {dy:.2f}",
-                                (10, 30), cv2.FONT_HERSHEY_SIMPLEX,
-                                1, (0, 0, 255), 2)
+                    cv2.putText(
+                        frame,
+                        f"dx: {dx:.2f}, dy: {dy:.2f}",
+                        (10, 30),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        1,
+                        (0, 0, 255),
+                        2,
+                    )
                 frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 h, w, ch = frame.shape
                 bytesPerLine = ch * w
                 qImg = QImage(frame.data, w, h, bytesPerLine, QImage.Format_RGB888)
                 pixmap = QPixmap.fromImage(qImg)
-                self.videoLabel.setPixmap(pixmap.scaled(
-                    self.videoLabel.size(), 
-                    Qt.KeepAspectRatio, 
-                    Qt.SmoothTransformation
-                ))
+                self.videoLabel.setPixmap(
+                    pixmap.scaled(
+                        self.videoLabel.size(),
+                        Qt.KeepAspectRatio,
+                        Qt.SmoothTransformation,
+                    )
+                )
             else:
                 self.stopVideo()
