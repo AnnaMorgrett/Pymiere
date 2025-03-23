@@ -19,9 +19,7 @@ from core.metadata import get_media_metadata
 from utils.file_utils import generate_thumbnail, frames_to_hhmmss
 from core.video.processing import VideoProcessingWorker
 from PySide6.QtCore import QThreadPool
-
 from gui.components.video_list_item_widget import VideoListItemWidget
-
 
 class FolderProcessorWidget(QWidget):
     processingCompleted = Signal(dict, dict)
@@ -32,12 +30,10 @@ class FolderProcessorWidget(QWidget):
         self.live_thumbnail = live_thumbnail
 
         mainLayout = QVBoxLayout(self)
-
         topLayout = QHBoxLayout()
         self.selectButton = QPushButton("Select Video Folder")
         self.selectButton.clicked.connect(self.selectFolder)
         topLayout.addWidget(self.selectButton)
-
         self.stopButton = QPushButton("Stop Processing")
         self.stopButton.clicked.connect(self.stopProcessing)
         topLayout.addWidget(self.stopButton)
@@ -49,16 +45,13 @@ class FolderProcessorWidget(QWidget):
         self.overallProgressBar = QProgressBar()
         self.overallProgressBar.setRange(0, 100)
         self.overallProgressBar.setValue(0)
-        self.overallProgressBar.setSizePolicy(
-            QSizePolicy.Expanding, QSizePolicy.Preferred
-        )
+        self.overallProgressBar.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         progressLayout.addWidget(self.overallProgressBar, 1)
         mainLayout.addLayout(progressLayout)
 
         self.listWidget = QListWidget()
         self.listWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         mainLayout.addWidget(self.listWidget)
-
         self.setLayout(mainLayout)
 
         self.video_files = []
@@ -81,7 +74,6 @@ class FolderProcessorWidget(QWidget):
         if not folder:
             return
 
-        # Check for existing motion.json
         motion_files = [f for f in os.listdir(folder) if f.endswith("_motion.json")]
         if motion_files:
             response = QMessageBox.question(
@@ -91,17 +83,10 @@ class FolderProcessorWidget(QWidget):
                 QMessageBox.Yes | QMessageBox.No,
             )
             if response == QMessageBox.Yes:
-                # In a real app, you'd load the JSON for each .mp4, gather them into results
-                # then emit the signal with (results, video_metadata).
-                # For demonstration, we just do an empty emit.
                 self.processingCompleted.emit({}, {})
                 return
 
-        files = [
-            os.path.join(folder, f)
-            for f in os.listdir(folder)
-            if f.lower().endswith(".mp4")
-        ]
+        files = [os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".mp4")]
         if not files:
             QMessageBox.warning(self, "Warning", "No .mp4 files found!")
             logger.warning("No .mp4 files found in the selected folder.")
@@ -120,21 +105,17 @@ class FolderProcessorWidget(QWidget):
             meta = get_media_metadata(f)
             self.video_metadata[f] = meta
             self.video_files.append(f)
-
             duration_str = frames_to_hhmmss(meta["frame_count"], meta["frame_rate"])
             display_text = f"{os.path.basename(f)} ({duration_str})"
             thumb = generate_thumbnail(f, 120, 68, last_frame=False)
-
             itemWidget = VideoListItemWidget(QPixmap.fromImage(thumb), display_text)
             listItem = QListWidgetItem(self.listWidget)
             listItem.setSizeHint(itemWidget.sizeHint())
             self.listWidget.addItem(listItem)
             self.listWidget.setItemWidget(listItem, itemWidget)
-
             self.itemWidgets[f] = (listItem, itemWidget)
             self.progress_updates[f] = {"progress": 0, "fps": 0.0}
 
-        # Launch workers
         for i, video in enumerate(self.video_files):
             worker = VideoProcessingWorker(
                 video_path=video,
@@ -151,30 +132,20 @@ class FolderProcessorWidget(QWidget):
             logger.debug(f"Started worker for video {video}.")
 
     def onWorkerProgress(self, progress, fps):
-        # We don't know which video triggered this signal directly,
-        # so we might store progress in a thread-safe way, or let the worker emit the path
-        # In this example, we do something minimal:
         for vid in self.progress_updates:
             if self.progress_updates[vid]["progress"] < progress:
                 self.progress_updates[vid]["progress"] = progress
                 self.progress_updates[vid]["fps"] = fps
 
     def onWorkerFinished(self, result):
-        # result is (video_path, None)
         video_path, _ = result
-        logger.debug(f"Worker finished for {video_path}")
-        # The motion.json is already saved. If needed, we can load it again
-        # or simply mark that the video is done.
-        self.results[video_path] = (
-            []
-        )  # We don't have the data directly, but it's in the JSON
-
+        logger.debug(f"Worker finished for video: {video_path}")
+        self.results[video_path] = []
         if len(self.results) == len(self.video_files):
             self.poll_timer.stop()
             self.processingCompleted.emit(self.results, self.video_metadata)
 
     def onFrameReady(self, qimg):
-        # This is the live thumbnail signal
         pass
 
     def updateProgressBars(self):
@@ -183,16 +154,23 @@ class FolderProcessorWidget(QWidget):
         total_progress = 0
         for f in self.video_files:
             prog_val = self.progress_updates[f]["progress"]
-            fps_val = self.progress_updates[f]["fps"]
             if f in self.itemWidgets:
                 _, itemWidget = self.itemWidgets[f]
-                itemWidget.updateProgress(prog_val, fps_val)
+                itemWidget.updateProgress(prog_val, self.progress_updates[f]["fps"])
             total_progress += prog_val
         avg_progress = total_progress / len(self.video_files)
         self.overallProgressBar.setValue(int(avg_progress))
 
-    def stopProcessing(self):
-        # Stopping QThreadPool workers forcibly is not straightforward,
-        # you might need a stop flag in each worker or do a custom approach
-        QMessageBox.information(self, "Stop", "Processing Stopped.")
+    def stopProcessing(self) -> None:
+        for video, worker in self.workers.items():
+            try:
+                worker.stop()
+                logger.debug(f"Stop signal sent to worker for video {video}.")
+            except Exception:
+                logger.exception(f"Failed to stop worker for video {video}.")
+        from PySide6.QtCore import QThreadPool
+        pool = QThreadPool.globalInstance()
+        pool.clear()
+        pool.waitForDone(3000)
         logger.info("Processing stopped by user.")
+        QMessageBox.information(self, "Stop", "Processing Stopped.")

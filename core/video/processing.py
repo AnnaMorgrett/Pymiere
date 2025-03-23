@@ -1,5 +1,6 @@
 import cv2
 import time
+import concurrent.futures
 from PySide6.QtCore import QRunnable, QObject, Signal
 from PySide6.QtGui import QImage
 from core.logger import logger
@@ -7,28 +8,31 @@ from core.video.motion import MotionDetector
 from utils.file_utils import convert_frame_to_qimage
 from utils.motion_file_manager import append_motion_data
 
-
 class WorkerSignals(QObject):
-    # Sinyal progress sekarang membawa video_path, progress percentage, dan fps.
-    progress = Signal(str, int, float)  # (video_path, progress, fps)
-    finished = Signal(object)  # (video_path, None)
-    # Sinyal frameReady membawa video_path dan QImage (untuk live thumbnail)
+    # Sinyal progress: (video_path, progress, fps)
+    progress = Signal(str, int, float)
+    # Sinyal finished: (video_path, None)
+    finished = Signal(object)
+    # Sinyal frameReady: (video_path, QImage)
     frameReady = Signal(str, QImage)
 
+def get_next_frame_with_timeout(gpu_reader, timeout=2.0):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(gpu_reader.nextFrame)
+        try:
+            ret, gpu_frame = future.result(timeout=timeout)
+            return ret, gpu_frame
+        except concurrent.futures.TimeoutError:
+            logger.warning("Timeout reached while waiting for next frame.")
+            return False, None
 
 class VideoProcessingWorker(QRunnable):
-    def __init__(
-        self,
-        video_path: str,
-        worker_index: int,
-        metadata: dict,
-        live_thumbnail=True,
-        live_interval=5.0,
-    ) -> None:
+    def __init__(self, video_path: str, worker_index: int, metadata: dict, 
+                 live_thumbnail=True, live_interval=5.0) -> None:
         super().__init__()
         self.video_path = video_path
         self.worker_index = worker_index
-        self.metadata = metadata  # Metadata video (frame count, frame rate, dsb.)
+        self.metadata = metadata
         self.live_thumbnail = live_thumbnail
         self.live_interval = live_interval
         self.stop_flag = False
@@ -50,9 +54,9 @@ class VideoProcessingWorker(QRunnable):
                 logger.debug("Total frames set to 1 due to non-positive metadata.")
 
             frame_idx = 0
-            ret, gpu_frame = gpu_reader.nextFrame()
+            ret, gpu_frame = get_next_frame_with_timeout(gpu_reader)
             if not ret:
-                logger.error("Failed to read first frame with GPU decoding.")
+                logger.error("Failed to read first frame with GPU decoding (timeout or error).")
                 return
 
             frame = gpu_frame.download()
@@ -68,18 +72,22 @@ class VideoProcessingWorker(QRunnable):
             processed_frames = 0
             buffer_data = []
 
-            while ret and not self.stop_flag:
-                ret, gpu_frame = gpu_reader.nextFrame()
-                if not ret:
+            while not self.stop_flag:
+                ret, gpu_frame = get_next_frame_with_timeout(gpu_reader)
+                if not ret or self.stop_flag:
+                    logger.info(f"Stop flag detected or no frame returned. Exiting loop for {self.video_path}.")
                     break
+
                 frame = gpu_frame.download()
+                if self.stop_flag:
+                    logger.info(f"Stop flag detected after downloading frame. Exiting loop for {self.video_path}.")
+                    break
+
                 dx, dy = self.detector.process_frame(frame, frame_index=frame_idx)
                 buffer_data.append((frame_idx, dx, dy))
 
                 current_time = time.time()
-                if self.live_thumbnail and (
-                    current_time - self.last_live_update >= self.live_interval
-                ):
+                if self.live_thumbnail and (current_time - self.last_live_update >= self.live_interval):
                     qimg = convert_frame_to_qimage(frame)
                     self.signals.frameReady.emit(self.video_path, qimg)
                     self.last_live_update = current_time
@@ -89,21 +97,27 @@ class VideoProcessingWorker(QRunnable):
                 progress = int((frame_idx / total_frames) * 100)
                 fps = processed_frames / (current_time - start_time + 1e-5)
                 self.signals.progress.emit(self.video_path, progress, fps)
-                logger.debug(
-                    f"Frame {frame_idx}: progress {progress}% at {fps:.2f} fps."
-                )
+                logger.debug(f"Frame {frame_idx}: progress {progress}% at {fps:.2f} fps.")
                 frame_idx += 1
 
-            if self.live_thumbnail:
+            if self.live_thumbnail and not self.stop_flag:
                 qimg = convert_frame_to_qimage(frame)
                 self.signals.frameReady.emit(self.video_path, qimg)
                 logger.debug("Final live thumbnail emitted.")
 
-            append_motion_data(self.video_path, buffer_data, self.metadata)
-            self.signals.progress.emit(self.video_path, 100, fps)
-            self.signals.finished.emit((self.video_path, None))
-            logger.info(f"Processing finished for video: {self.video_path}")
+            # Hanya simpan JSON jika proses tidak dihentikan secara manual
+            if not self.stop_flag:
+                append_motion_data(self.video_path, buffer_data, self.metadata)
+                self.signals.progress.emit(self.video_path, 100, fps)
+                self.signals.finished.emit((self.video_path, None))
+                logger.info(f"Processing finished for video: {self.video_path}")
+            else:
+                logger.info(f"Processing for {self.video_path} stopped manually. JSON file not saved.")
+
         except Exception:
             logger.exception(f"Exception in processing video: {self.video_path}")
         finally:
             logger.info(f"Finished processing for video: {self.video_path}")
+
+    def stop(self):
+        self.stop_flag = True

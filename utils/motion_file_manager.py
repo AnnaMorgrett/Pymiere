@@ -2,8 +2,7 @@ import os
 import json
 from core.logger import logger
 
-
-def append_motion_data(video_path: str, motion_data: list, metadata: dict):
+def append_motion_data(video_path: str, motion_data: list, metadata: dict, force_end: bool = False):
     """
     Save motion detection data + metadata to a JSON file.
     JSON structure:
@@ -12,10 +11,10 @@ def append_motion_data(video_path: str, motion_data: list, metadata: dict):
       "metadata": {...},
       "motion_data": [
         [frame, dx, dy],
-        [frame, dx, dy],
         ...
       ]
     }
+    Parameter force_end tidak digunakan lagi.
     """
     try:
         logger.debug(f"Appending motion data for video: {video_path}")
@@ -24,14 +23,13 @@ def append_motion_data(video_path: str, motion_data: list, metadata: dict):
         data_to_store = {
             "video_path": video_path,
             "metadata": metadata,
-            "motion_data": motion_data,
+            "motion_data": motion_data
         }
         with open(output_file, "w", encoding="utf-8") as f:
             json.dump(data_to_store, f)
         logger.debug(f"Motion data successfully written to {output_file}")
     except Exception:
         logger.exception("Error appending motion data to file.")
-
 
 def load_motion_data(video_path: str):
     """
