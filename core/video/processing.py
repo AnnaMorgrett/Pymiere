@@ -108,13 +108,13 @@ class VideoProcessingWorker(QRunnable):
                     qimg = convert_frame_to_qimage(frame)
                     self.signals.frameReady.emit(self.video_path, qimg)
                     self.last_live_update = current_time
-                    logger.debug(f"Live thumbnail updated at frame {frame_idx}.")
+                    # logger.debug(f"Live thumbnail updated at frame {frame_idx}.")
 
                 processed_frames += 1
                 progress = int((frame_idx / total_frames) * 100)
                 fps = processed_frames / (current_time - start_time + 1e-5)
                 self.signals.progress.emit(self.video_path, progress, fps)
-                logger.debug(f"Frame {frame_idx}: progress {progress}% at {fps:.2f} fps.")
+                # logger.debug(f"Frame {frame_idx}: progress {progress}% at {fps:.2f} fps.")
                 frame_idx += 1
 
             if self.live_thumbnail and not self.stop_flag:
