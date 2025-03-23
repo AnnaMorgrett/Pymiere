@@ -19,7 +19,7 @@ THUMBNAIL_HEIGHT = 68
 # --------------------------
 # GPU Cache Settings
 # --------------------------
-GPU_CACHE_MAX_BYTES = 1024 * 1024 * 1024  # 1024 MB
+GPU_CACHE_MAX_BYTES = 1536 * 1024 * 1024  # 1.5GB
 
 # --------------------------
 # Live Thumbnail Feature in GUI
