@@ -1,3 +1,4 @@
+import os
 import cv2
 import time
 import concurrent.futures
@@ -28,13 +29,18 @@ def get_next_frame_with_timeout(gpu_reader, timeout=2.0):
 
 class VideoProcessingWorker(QRunnable):
     def __init__(self, video_path: str, worker_index: int, metadata: dict, 
-                 live_thumbnail=True, live_interval=5.0) -> None:
+                 live_thumbnail=True, live_interval=5.0, use_old_json: bool = False) -> None:
+        """
+        Parameter use_old_json: Jika True, gunakan file JSON lama (jika ada), 
+        jika False, hapus file JSON lama sebelum memulai proses.
+        """
         super().__init__()
         self.video_path = video_path
         self.worker_index = worker_index
         self.metadata = metadata
         self.live_thumbnail = live_thumbnail
         self.live_interval = live_interval
+        self.use_old_json = use_old_json
         self.stop_flag = False
         self.signals = WorkerSignals()
         self.detector = MotionDetector()
@@ -44,6 +50,17 @@ class VideoProcessingWorker(QRunnable):
     def run(self) -> None:
         logger.info(f"Starting processing for video: {self.video_path}")
         try:
+            # Jika tidak menggunakan file JSON lama, hapus file JSON yang sudah ada
+            if not self.use_old_json:
+                base, _ = os.path.splitext(self.video_path)
+                json_file = base + "_motion.json"
+                if os.path.exists(json_file):
+                    try:
+                        os.remove(json_file)
+                        logger.debug(f"Old JSON file {json_file} removed.")
+                    except Exception:
+                        logger.exception(f"Failed to remove old JSON file: {json_file}")
+
             gpu_reader = cv2.cudacodec.createVideoReader(self.video_path)
             logger.info("GPU decoding enabled.")
             cap_meta = cv2.VideoCapture(self.video_path)
@@ -105,7 +122,7 @@ class VideoProcessingWorker(QRunnable):
                 self.signals.frameReady.emit(self.video_path, qimg)
                 logger.debug("Final live thumbnail emitted.")
 
-            # Hanya simpan JSON jika proses tidak dihentikan secara manual
+            # Hanya simpan file JSON jika proses tidak dihentikan secara manual
             if not self.stop_flag:
                 append_motion_data(self.video_path, buffer_data, self.metadata)
                 self.signals.progress.emit(self.video_path, 100, fps)
