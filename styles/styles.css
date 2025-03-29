@@ -56,6 +56,23 @@ QListWidget {
   border: 1px solid #3c3f41;
 }
 
+/* Penting: Aturan item default, hover, dan selected */
+QListWidget::item {
+  background-color: transparent; /* biarkan tembus agar warna hover item terlihat */
+  color: #e0e0e0;
+  padding: 4px 8px; /* contoh padding */
+}
+
+QListWidget::item:hover {
+  background-color: #4c4f51; /* warna latar saat hover */
+  color: #ffffff; /* warna teks saat hover */
+}
+
+QListWidget::item:selected {
+  background-color: #007acc; /* warna latar saat item dipilih */
+  color: #ffffff; /* warna teks saat item dipilih */
+}
+
 /* QProgressBar styling */
 QProgressBar {
   border: 1px solid #3c3f41;
@@ -67,4 +84,43 @@ QProgressBar {
 QProgressBar::chunk {
   background-color: #0a8;
   border-radius: 4px;
+}
+
+/* QMenuBar styling */
+QMenuBar {
+  background-color: #3c3f41;
+  color: #e0e0e0;
+}
+
+QMenuBar::item {
+  padding: 4px 10px;
+  background: transparent;
+}
+
+QMenuBar::item:selected {
+  background-color: #4c4f51;
+}
+
+/* QMenu styling */
+QMenu {
+  background-color: #2b2b2b;
+  border: 1px solid #3c3f41;
+  color: #e0e0e0;
+}
+
+QMenu::item {
+  padding: 4px 20px;
+}
+
+QMenu::item:selected {
+  background-color: #4c4f51;
+}
+
+/* QLineEdit styling */
+QLineEdit {
+  background-color: #3c3f41;
+  border: 1px solid #555555;
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: #e0e0e0;
 }
