@@ -4,7 +4,7 @@ from core.logger import logger
 from utils.gpu_frame_cache import GPUFrameCache
 
 # Variabel global untuk cache frame di GPU
-frame_cache = GPUFrameCache(max_bytes=500 * 1024 * 1024)
+frame_cache = GPUFrameCache(max_bytes=3096 * 1024 * 1024)
 
 # Variabel global agar log hanya muncul sekali untuk GPU/CPU
 GPU_USED_ONCE = False
